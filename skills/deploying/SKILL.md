@@ -34,8 +34,8 @@ as the password of the user `x-access-token`, through a credential helper scoped
 command:
 
 ```bash
-KINOTIC_REPO_TOKEN='<token>' git -c credential.helper= \
-  -c 'credential.helper=!f() { echo username=x-access-token; echo "password=$KINOTIC_REPO_TOKEN"; }; f' \
+git -c credential.helper= \
+  -c 'credential.helper=!f() { echo username=x-access-token; echo "password=<token>"; }; f' \
   push origin <defaultBranch>
 ```
 
