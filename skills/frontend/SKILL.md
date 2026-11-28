@@ -355,7 +355,7 @@ The default credential resolver chain reads the environment, so a script or loca
 process normally passes nothing:
 
 ```bash
-KINOTIC_CLIENT_ID=<machine identity id> KINOTIC_CLIENT_SECRET=<secret> \
+KINOTIC_CLIENT_ID=YOUR_MACHINE_ID KINOTIC_CLIENT_SECRET=YOUR_CLIENT_SECRET \
 bun run src/main.ts
 ```
 
