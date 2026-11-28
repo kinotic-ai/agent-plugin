@@ -321,8 +321,12 @@ export async function resume(): Promise<boolean> {
 /** Closes the connection and ends the browser session. */
 export async function logout(): Promise<void> {
     connected = false
-    await Kinotic.disconnect(true)
-    await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' })
+    try {
+        await Kinotic.disconnect(true)
+    } finally {
+        // sent even when the disconnect fails, or the session stays signed in
+        await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' })
+    }
 }
 
 // true while a connection this module opened is meant to be open, so watchSession() ignores
@@ -352,12 +356,16 @@ async function errorMessage(res: Response, fallback: string): Promise<string> {
 ### When the session ends
 
 The gateway closes a connection opened with the session cookie as soon as its session ends:
-the session expires once it has gone unused for `kinotic.apiGateway.sessionTimeout` (30
-minutes by default), or the user signs out in another tab, or the user is disabled. Use
-means a request or a message sent to the gateway from any tab on the session, so tabs of
-one UI stay signed in together and are signed out together. The page does not have to send
-anything for this to happen, so the connection of a tab left idle closes while it sits
-open, and every call made after that fails. Subscribe once at startup and send the user
+the session expires, or the user signs out in another tab, or the user is disabled. When the
+session expires depends on the connection's `sessionKeepAlive` option. In the default
+`ACTIVITY` mode, which `connect()` above uses, the session expires once it has gone unused
+for `kinotic.apiGateway.sessionTimeout` (30 minutes by default). Use means a request or a
+message sent to the gateway from any tab on the session, so tabs of one UI stay signed in
+together and are signed out together. The page does not have to send anything for this to
+happen, so the connection of a tab left idle closes while it sits open, and every call made
+after that fails. In `CONNECTION` mode an open connection keeps the session alive on its
+own, so only a sign-out or a disabled user ends it; in `NONE` mode a connection keeps no
+session alive. Subscribe once at startup and send the user
 back to the sign-in page. Ask `GET /api/auth/me` which end it was: a `401` means the user
 was signed out, which deserves a neutral notice ("You were signed out"), not an error;
 anything else, or no answer within a few seconds, means the connection was lost while the
