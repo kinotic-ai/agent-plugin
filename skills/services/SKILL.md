@@ -68,8 +68,8 @@ Outbound calls are the opposite — invoking a proxy or sending before `connect(
 are never queued.
 
 ```typescript
+import { appZone } from '@kinotic-ai/app-api'
 import { Kinotic } from '@kinotic-ai/core'
-import { appZone } from '@kinotic-ai/management-api'
 import config from '../../../../.config/kinotic.config'
 
 Kinotic.zonePrefix = appZone(config.organizationId, config.applicationId)

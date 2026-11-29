@@ -48,15 +48,15 @@ report the difference to the user, and do not "fix" the clone to match this docu
         "type-check": "bun run --filter '*' type-check"
     },
     "devDependencies": {
+        "@kinotic-ai/app-api": "catalog:",
         "@kinotic-ai/kinotic-cli": "<pinned version>",
-        "@kinotic-ai/management-api": "<pinned version>",
         "@types/bun": "<pinned version>",
         "bunup": "<pinned version>",
         "typescript": "<pinned version>"
     },
     "catalog": {
+        "@kinotic-ai/app-api": "<pinned version>",
         "@kinotic-ai/core": "<pinned version>",
-        "@kinotic-ai/management-api": "<pinned version>",
         "@kinotic-ai/persistence": "<pinned version>"
     },
     "workspaces": ["packages/*", "packages/microservices/*", "packages/ui/*"],
@@ -71,12 +71,12 @@ a fresh project always matches its server. Leave them as the template wrote them
 bump an `@kinotic-ai/*` version past the one the template wrote, and never edit the
 ranges by hand.
 
-The current SDK line is `@kinotic-ai/core` and `@kinotic-ai/persistence` on
-`5.0.0-beta.x`, `@kinotic-ai/management-api` on `5.0.0-beta.x`, and the CLI on `5.2.x`.
-After `bun install`, check what actually resolved (`bun pm ls | grep @kinotic-ai`);
-anything on the 4.x line, or any `@kinotic-ai/os-api` (the package was renamed to
-`@kinotic-ai/management-api`), means the pins are stale — report that to the user rather
-than working around it.
+The current SDK line is `@kinotic-ai/core`, `@kinotic-ai/app-api` and
+`@kinotic-ai/persistence` on `5.0.0-beta.x`, and the CLI on `5.2.x`. After `bun install`,
+check what actually resolved (`bun pm ls | grep @kinotic-ai`); anything on the 4.x line, or
+any `@kinotic-ai/os-api`, means the pins are stale — report that to the user rather than
+working around it. `@kinotic-ai/app-api` is what the project is built against:
+`KinoticProjectConfig`, `appZone`, and the sign-in client a UI uses come from it.
 
 The Kinotic CLI ships as a project dependency with a `generate` script wired in
 `package.json` — repository classes are generated with `bun run generate`, entirely
@@ -89,7 +89,7 @@ human-operator tool that the coding agent does not use.
 A TypeScript module default-exporting a `KinoticProjectConfig`:
 
 ```typescript
-import type { KinoticProjectConfig } from '@kinotic-ai/management-api'
+import type { KinoticProjectConfig } from '@kinotic-ai/app-api'
 
 const config: KinoticProjectConfig = {
   organizationId: "<organization id>",
