@@ -190,7 +190,8 @@ The plugin compiles every `.ts` module outside `node_modules` that imports from
 `@kinotic-ai/persistence` (the entities and repositories) and leaves the rest of the UI to
 Vite; add a framework plugin such as `vue()` after it. Verify the build with `bun run build`
 in the UI's directory, then parse the bundle, for example `node --check` on each file in
-`dist/assets/*.js`; searching the bundle for `@Entity` misses minified output. A project
+`dist/assets/*.js`; searching the bundle for `@Entity` misses minified output. A syntax
+error in a module the plugin compiles fails the build, naming the file and line. A project
 whose `vite.config.ts` still carries its own `kinoticDecorators` function predates the
 export; replace the function with the import.
 
@@ -243,14 +244,16 @@ export const appLogin = new ApplicationLogin(serverFromEnv(import.meta.env))
 | The UI | Calls | What it does |
 |---|---|---|
 | Starts, or returns to an open tab | `await appLogin.resume()` | Opens the connection on the session cookie. Rejects when the user is not signed in, so the UI shows the login page |
-| Submits the login form | `await appLogin.login(email, password)` | Signs in, then opens the connection. Rejects with the server's message, `Invalid credentials` when it gives none |
+| Submits the login form | `await appLogin.login(email, password)` | Signs in, then opens the connection. Rejects with the server's message; when it gives none, `Invalid credentials` for a refused login and `Could not sign in` otherwise |
 | Signs out | `await Kinotic.session.logout()` | Ends the session on the server, then closes the connection. Always resolves |
 | Shows who is signed in | `Kinotic.session.connectedInfo?.participant` | The participant of the open connection, `null` while there is none |
 
-`resume()` and `login()` resolve with the connection's `ConnectedInfo`. Both bound the
-connection attempts, so a session the gateway no longer honors fails instead of retrying for
-as long as the page is open. Calls to `resume()`, `login()` and `logout()` run one at a
-time, in the order made, so a double click never opens two connections.
+`resume()` and `login()` resolve with the connection's `ConnectedInfo`. Both make at most
+three attempts to connect, so a gateway that cannot be reached fails the sign-in instead of
+leaving the login button waiting. The same bound applies when an open connection drops:
+after three failed reconnects it ends for good and `Kinotic.session.ended` reports
+`CONNECTION_LOST` (below). Calls to `resume()`, `login()` and `logout()` run one at a time,
+in the order made, so a double click never opens two connections.
 
 Never write `fetch` calls to `/api/auth/*`, a `serverOptions()` or `apiUrl()` helper, or a
 `resume()` / `logout()` of the UI's own: those are the copies the packages replace. A
@@ -468,10 +471,11 @@ While the `PASSWORD` entry's `signUp` is true, the UI serves a `/signup` page an
   characters) and calls `await appLogin.completeSignUp(token, password, displayName)`, which
   creates the user, signs the page in and opens the connection. It rejects with the
   server's message for a token that is unknown, used or expired, and when the email already
-  has a user, who signs in. Completing the sign-up creates the account and spends the link,
-  so when opening the connection fails after it, `completeSignUp` sends the browser to
-  `/login?created=1` for the person to sign in with their new password; the login page
-  shows a notice when `created` is set.
+  has a user, who signs in. It resolves with the connection's `ConnectedInfo`, or with
+  `null` when the account was created but the connection could not be opened. Completing the
+  sign-up creates the account and spends the link, so on `null` send the person to the login
+  page to sign in with their new password, with a notice that the account exists, instead of
+  leaving them on a page whose link no longer works.
 
 ```ts
 import { SignUpStartedType } from '@kinotic-ai/app-api'
@@ -487,7 +491,8 @@ if (started.type === SignUpStartedType.LINK) {
 
 // /signup/verify?token=…
 const token = new URLSearchParams(window.location.search).get('token')!
-await appLogin.completeSignUp(token, password, displayName)
+const connected = await appLogin.completeSignUp(token, password, displayName)
+router.push(connected ? '/' : { path: '/login', query: { created: '1' } })
 ```
 
 ## Calling services from the frontend
