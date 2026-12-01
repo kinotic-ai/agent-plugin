@@ -4,8 +4,7 @@ description: >
   How a frontend or Node client talks to a Kinotic application: how the UI resolves which
   server URL to connect to, how to verify a UI on its published site, Kinotic.connect, the three VITE_KINOTIC_* build variables
   the deployment sets, browser sign-in through the gateway's login routes and the session
-  cookie it establishes, BasicCredentialsResolver and BearerCredentialsResolver for Bun
-  and Node clients, machine identities via environment credentials, OIDC login, sign-up pages and
+  cookie it establishes, how a script or another client outside a browser connects, OIDC login, sign-up pages and
   application users through ApplicationLogin of @kinotic-ai/app-api and Kinotic.session of
   @kinotic-ai/core, invoking published services and entity repositories from the UI, and
   the vite.config.ts a UI needs to bundle the domain package and its entity decorators. Use when building a
@@ -42,30 +41,19 @@ frontend needs. It cannot **host** a `@Publish` service — that requires organi
 scope, and is what the deployment's runtime does (see the `services` and `deploying`
 skills).
 
-`Kinotic.connect(options?)` takes an optional plain `ConnectOptions` literal; every
-field is optional. Unset server fields resolve in order: explicit value →
-`KINOTIC_SERVER_HOST` / `KINOTIC_SERVER_PORT` / `KINOTIC_SERVER_USE_SSL` → the browser's
-own location → `https://api.kinotic.ai`. Credentials resolve through a resolver chain:
-the environment variables, then the browser session.
-
 ## How the UI knows where the server is
 
-Answer this before writing any connect code — it decides what the connect code passes, and
-it is the question the resolution ladder above does not settle on its own.
-
-**The environment-variable rung does not exist in a browser.** Core takes those variables
-from the Node or Bun process it runs in, and a page in a browser has no such process (Vite
-exposes the build's variables on `import.meta.env` instead). So setting
-`KINOTIC_SERVER_HOST` for a UI's build does nothing for an SPA — the ladder skips straight
-from an explicit `server` option to `window.location`, which for a published UI is its own
-site, not Kinotic. So the UI passes `server` explicitly.
-
-A published UI is served from its own site host, and the deployment sets `VITE_KINOTIC_HOST`,
+A published UI is served from its own site host, not from Kinotic, so it has to be told where
+its application's API is. The deployment tells it: it sets `VITE_KINOTIC_HOST`,
 `VITE_KINOTIC_PORT` and `VITE_KINOTIC_USE_SSL` for the build to the application's API host on
 the server it deploys to. `serverFromEnv(import.meta.env)` of `@kinotic-ai/app-api` builds the
 `server` from those variables, and `ApplicationLogin` of the same package sends the sign-in
 requests to it with `credentials: 'include'`, so the session cookie travels, and opens the
 connection on it (Recipe 1). Nothing is hand-set, and the code is the same on every server.
+
+Never write a host into a UI, and never set `KINOTIC_SERVER_HOST` for one: core reads that
+variable only in a Node or Bun process, so in a browser it does nothing, and the connection
+goes to the page's own site instead of Kinotic.
 
 The session cookie is `SameSite=Lax`, which is sent whenever the API and the site share a
 site, as an application's API host and its sites do: both under `kinotic.io` on Kinotic Cloud
@@ -111,12 +99,6 @@ whose build writes elsewhere never publishes.
 
 A package under `packages/ui` **without** a `build` script is treated as a library and is
 never published — that is how shared component packages live there.
-
-Kinotic projects run on Bun, whose built-in WebSocket accepts the upgrade headers
-credentials travel on. Only a **Node** process sending credentials must first call
-`ensureNodeWebSocket()` from `@kinotic-ai/core/node`, which swaps in `ws` because Node's
-own WebSocket ignores a headers option. It is a no-op under Bun and unnecessary in the
-browser — do not add it to a Bun entry point.
 
 ## Verifying a UI
 
@@ -203,34 +185,22 @@ the connection never authenticates (`Credential resolution failed`, or with
 `maxConnectionAttempts` set, `Max number of reconnection attempts reached`). In a browser
 the session cookie is the credential, and the gateway's login route establishes it.
 
-- The app server identifies the application from the request's hostname, the API host the
-  UI connects to (`<organizationId>--<applicationId>.<apps API domain>`), so the login routes
-  carry no organization or application id in their path.
-- The app-scope password login is `POST /api/auth/app/login` with `{ email, password }`. It
-  answers `204` and sets the cookie, `401` with `{ "error": "Invalid credentials" }` for a
-  wrong email or password, `400` for a blank field, or `403` when the page that sent it is
-  not one of the application's UIs (its published sites, plus any origin matching the app
-  server's `kinotic.appServer.localUiOriginPattern`, which a local Kinotic sets to
-  `http://localhost:<any port>`; Kinotic Cloud sets none). This origin permission alone
-  does not make direct localhost-to-`kinotic.localhost` cookie authentication work: those
-  hosts are cross-site and the default `SameSite=Lax` cookie is withheld on cross-site
-  fetches, even with `credentials: 'include'`. For a deliberately cross-site local setup,
-  the operator must configure `kinotic.apiGateway.sessionCookieSameSite: NONE` on the app
-  server and the browser must permit third-party cookies; the cookie remains Secure, so
-  its transport must also be accepted by the browser. Do not change production defaults
-  for a local UI. Verify the complete login/session/WebSocket flow in a browser, or use
-  the published local site, whose host shares the API's site.
-  The user must exist in **that application's** user base (portal, Application →
-  **Users**); the route does not authenticate organization members.
-- `GET /api/auth/me` answers `204` when the browser holds a live session and `401`
-  otherwise. `POST /api/auth/logout` ends the session.
-- Every request carries `credentials: 'include'`, and the connection takes only the
-  server: the STOMP upgrade rides the cookie.
+- The app server identifies the application from the hostname of the API host the UI connects
+  to (`<organizationId>--<applicationId>.<apps API domain>`), so nothing in the UI names the
+  organization or the application.
+- Signing in is admitted only from a page that is one of the application's UIs: its published
+  sites, and on a local Kinotic a page on any `http://localhost` port. From any other page the
+  calls below reject. A page on a dev server at `localhost` is admitted but still cannot stay
+  signed in against a local Kinotic: the two hosts are different sites, and the browser
+  withholds the `SameSite=Lax` cookie between them. Try the UI on its published site, whose
+  host shares the API's site.
+- The user must exist in **that application's** user base (portal, Application →
+  **Users**); an organization member is not one of its users.
 
-The UI writes none of those requests. `ApplicationLogin` of `@kinotic-ai/app-api` is the
-client of the app server's sign-in and sign-up routes, and `Kinotic.session` of
-`@kinotic-ai/core` owns the session: it is the only code that calls `/api/auth/me` and
-`/api/auth/logout`. Add both packages to the UI's `dependencies` as `"catalog:"` (the
+The UI writes no request of its own for any of this. `ApplicationLogin` of
+`@kinotic-ai/app-api` is the client of the app server's sign-in and sign-up routes, and
+`Kinotic.session` of `@kinotic-ai/core` owns the session. Add both packages to the UI's
+`dependencies` as `"catalog:"` (the
 project's root `package.json` pins them), and make the one object every page uses:
 
 ```ts
@@ -264,16 +234,12 @@ them, call by call.
 ### When the session ends
 
 The gateway closes a connection opened with the session cookie as soon as its session ends:
-the session expires, or the user signs out in another tab, or the user is disabled. When the
-session expires depends on the connection's `sessionKeepAlive` option. In the default
-`ACTIVITY` mode, which `appLogin.resume()` and `appLogin.login()` use, the session expires once it has gone unused
-for `kinotic.apiGateway.sessionTimeout` (30 minutes by default). Use means a request or a
-message sent to the gateway from any tab on the session, so tabs of one UI stay signed in
-together and are signed out together. The page does not have to send anything for this to
-happen, so the connection of a tab left idle closes while it sits open, and every call made
-after that fails. In `CONNECTION` mode an open connection keeps the session alive on its
-own, so only a sign-out or a disabled user ends it; in `NONE` mode a connection keeps no
-session alive.
+the session expires, or the user signs out in another tab, or the user is disabled. A
+session expires once it has gone unused for 30 minutes, unless the server sets another
+timeout. Use means a request or a message sent to the gateway from any tab on the session, so
+tabs of one UI stay signed in together and are signed out together. The page does not have to
+send anything for this to happen, so the connection of a tab left idle closes while it sits
+open, and every call made after that fails.
 
 `Kinotic.session.ended` reports that end. Subscribe once at startup and send the user back
 to the sign-in page. It emits once per session that ended without the page asking, after
@@ -302,69 +268,35 @@ The login page shows the notice when `signedOut` is set; after signing in again,
 `Kinotic.eventBus.connectionEnded` to detect this, or ask `/api/auth/me` from the UI: that is
 what `ended` does.
 
-One condition applies only to a **self-hosted** server; on Kinotic Cloud it is already
-settled. The cookie is `SameSite=Lax`, sent when the API and the site share a site — which
-the hosted platform does. A self-hosted environment whose API sits on a different site from
-its published UIs (a tunnel origin such as ngrok, say) needs
-`kinotic.apiGateway.sessionCookieSameSite: NONE` in the server's profile, which sends the
-cookie from any origin the CORS pattern admits.
+## Recipe 2 — A script or another client outside a browser
 
-## Recipe 2 — Machine identity, zero ceremony (environment credentials)
+A script, a test or an outside system connects from **Bun or Node** with credentials in the
+WebSocket upgrade headers, which a browser cannot send; a browser signs in through Recipe 1.
+It names the application's API host in `server`, since a client that names none connects to
+the management server. It authenticates as one of:
 
-The default credential resolver chain takes a machine identity from two variables of the
-process it runs in, `KINOTIC_CLIENT_ID` (the machine's id) and `KINOTIC_CLIENT_SECRET` (its
-secret). The user sets both where the script runs; a script or local process then passes
-nothing:
-
-```typescript
-import { Kinotic } from '@kinotic-ai/core'
-
-await Kinotic.connect()
-```
-
-Create the machine in the portal: **Application → Machines → create machine**. The
-secret is disclosed exactly once (only a hash is stored), so it can be rotated but never
-re-read. Machines created there are **application scope** — they call services and use
-repositories, and cannot publish a service. Optionally `KINOTIC_ORGANIZATION_ID` /
-`KINOTIC_APPLICATION_ID` pin the scope explicitly; `KINOTIC_TOKEN` resolves to bearer
-auth instead. A `clientId` containing `@` is a user email; anything else resolves only
-to a machine identity. When nothing resolves, connect fails with
-`No Kinotic credentials found; consulted: <resolvers>`.
-
-Do not borrow a project deployment's machine secret for this — rotating it cuts the
-running deployment off.
-
-## Recipe 3 — explicit credentials in code
-
-For **Bun and Node clients** — scripts, tests, machines. Both resolvers below put the
-credentials in WebSocket upgrade headers, which a browser cannot send; a browser signs in
-through Recipe 1.
-
-Email/password (an application user):
+- **A machine**, created in the portal under Application → **Machines**. Core takes its id
+  and secret from the `KINOTIC_CLIENT_ID` and `KINOTIC_CLIENT_SECRET` variables of the
+  process, which the user sets where the script runs, so the script passes no credentials.
+  The secret is shown once, when the machine is created. Such a machine is application
+  scope: it calls services and uses repositories, and cannot publish a service. Never use a
+  project deployment's machine secret for this: rotating it cuts the running deployment off.
+- **An application user**, with `BasicCredentialsResolver(email, password, organizationId, applicationId)`.
+- **A bearer token**, with `BearerCredentialsResolver(async () => token)`, whose supplier runs
+  before every connect and reconnect.
 
 ```typescript
 import { BasicCredentialsResolver, Kinotic } from '@kinotic-ai/core'
 
 await Kinotic.connect({
+    server: { host: 'my-organization--my-application.apps-api.kinotic.io', useSSL: true },
+    // leave credentials out to connect as the machine the two variables name
     credentials: new BasicCredentialsResolver('user@example.com', 'password', 'my-organization', 'my-application')
 })
 ```
 
-The arguments are `(clientId, clientSecret, organizationId?, applicationId?)` — scope
-is structural: neither id → SYSTEM, organization only → ORGANIZATION, both →
-APPLICATION. (In Node, call `ensureNodeWebSocket()` first; on Bun, don't.)
-
-Bearer token (OIDC):
-
-```typescript
-import { BearerCredentialsResolver, Kinotic } from '@kinotic-ai/core'
-
-await Kinotic.connect({ credentials: new BearerCredentialsResolver(async () => await getToken()) })
-```
-
-The supplier runs before every (re)connect, so short-lived tokens refresh
-automatically. A Kinotic-minted JWT already carries the organization/application
-claims — no extra scope headers.
+Under Node, call `ensureNodeWebSocket()` from `@kinotic-ai/core/node` first; under Bun,
+don't. Docs: <https://kinotic.ai/apps/security/authentication>.
 
 ## Application users, sign-up and OIDC login
 
@@ -385,9 +317,7 @@ an identity at a provider never grants access by itself. A user comes from one o
   each such user a tenant of its own. A `TenantOidcConfiguration` with
   `createUserOnSignIn` does the same into its tenant, at that tenant's login.
 
-A Google or Microsoft provider may use Kinotic's own registration with the provider
-(`clientRegistrationType` `MANAGED`, no client of the organization's own) or the
-organization's (`OWN`); sign-in and sign-up behave the same either way. An identity with
+An identity with
 no user and nothing to create one ends at `no_user`; one whose email the application
 already holds under another method ends at `user_exists`; a Microsoft account whose email
 the token does not vouch for ends at `email_not_verified`.
@@ -413,8 +343,7 @@ server about an email first; there is no lookup route.
    - A button calls `await appLogin.continueWith(method)`, and the browser leaves the page
      for the provider. It rejects with the server's message for a configuration the login
      does not offer, or from a page that is not one of the application's UIs.
-   - The provider returns to the API host (a shared registration via the app server's
-     shared host), which sets the session cookie and sends the browser to `/` on the site
+   - The provider returns to the API host, which sets the session cookie and sends the browser to `/` on the site
      that started the sign-in. The UI's startup `appLogin.resume()` then finds the live
      session and opens the connection.
    - A failed sign-in lands on `<site>/login?error=<code>` (`no_user`, `user_disabled`,
