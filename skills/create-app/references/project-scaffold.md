@@ -208,14 +208,15 @@ Two things make it a publishable UI rather than a library:
 2. Its build writes **`dist/index.html`** — a build that leaves none fails the deployment,
    naming the UI.
 
-A Vite project needs no `vite.config.ts` changes to be publishable: the publish uploads
-`dist` under the site root as it is, and the deployment hands the build the three variables
-`VITE_KINOTIC_HOST`, `VITE_KINOTIC_PORT` and `VITE_KINOTIC_USE_SSL`, which Vite exposes to
-the page on its own. A UI that imports the domain package aliases it to its TypeScript source, since the
-deployment does not build the domain package, and compiles the entity decorators, which
-browsers cannot parse; the `frontend` skill has the `vite.config.ts`. Any framework that builds to static assets works. The full contract,
-the ambient typing for those variables, and the browser sign-in module are in the
-`frontend` skill.
+Any framework that builds to static assets works: React, Vue, Svelte or none, built with
+Vite, Rsbuild or Next.js. The publish uploads `dist` under the site root as it is, and the
+deployment hands the build its application's API host as the variables `KINOTIC_HOST`,
+`KINOTIC_PORT` and `KINOTIC_USE_SSL`, under the prefix each of those build tools exposes to
+the page (`VITE_`, `PUBLIC_`, `NEXT_PUBLIC_`), so the UI needs no build configuration to
+find it. A UI that imports the domain package is pointed at its TypeScript source, since the
+deployment does not build the domain package, and has the entity decorators compiled, which
+browsers cannot parse. The full contract, what each build tool needs for the domain package,
+and the browser sign-in module are in the `frontend` skill.
 
 ```jsonc
 // tsconfig.json — three levels up to the base config

@@ -63,9 +63,9 @@ Rules:
   generated repository enforces the decorators client-side before a save/update
   reaches the server (the scaffold ships `validate: false`, so the server does the
   rejecting).
-- Browsers cannot parse the decorators, so a Vite UI that uses an entity class as a value
-  (`new Todo()`) compiles them with a plugin in its `vite.config.ts`; the `frontend` skill
-  has it.
+- Browsers cannot parse the decorators, so a UI that uses an entity class as a value
+  (`new Todo()`) has its build tool compile them: Rsbuild and Next.js do on their own, and
+  Vite with a plugin in its `vite.config.ts`. The `frontend` skill has each.
 - Dates are `string` fields holding ISO-8601 values, decorated with `@DateTime`
   (`createdAt: string = new Date().toISOString()`). The generator rejects a `Date` property.
 - For time-series data use `@Entity(MultiTenancyType.NONE, EntityType.STREAM)` with one

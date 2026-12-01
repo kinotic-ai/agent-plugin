@@ -2,13 +2,13 @@
 name: frontend
 description: >
   How a frontend or Node client talks to a Kinotic application: how the UI resolves which
-  server URL to connect to, how to verify a UI on its published site, Kinotic.connect, the three VITE_KINOTIC_* build variables
-  the deployment sets, browser sign-in through the gateway's login routes and the session
+  server URL to connect to, how to verify a UI on its published site, Kinotic.connect, the KINOTIC_HOST build variables
+  the deployment sets for Vite, Next.js and Rsbuild, browser sign-in through the gateway's login routes and the session
   cookie it establishes, how a script or another client outside a browser connects, OIDC login, sign-up pages and
   application users through ApplicationLogin of @kinotic-ai/app-api and Kinotic.session of
   @kinotic-ai/core, invoking published services and entity repositories from the UI, and
-  the vite.config.ts a UI needs to bundle the domain package and its entity decorators. Use when building a
-  Kinotic app frontend or SPA, working out what host or URL the UI should point at, wiring
+  what a React, Vue or other UI built with Vite, Rsbuild or Next.js needs to bundle the domain package and its
+  entity decorators. Use when building a Kinotic app frontend or SPA in any framework, working out what host or URL the UI should point at, wiring
   up login or authentication, sending a user whose session ended back to sign-in,
   connecting any client to a Kinotic server, or when a UI bundle fails to load with a
   SyntaxError or a blank page.
@@ -23,7 +23,10 @@ protocol to the Kinotic RPC gateway. There is no REST layer for application serv
 the only REST endpoints are platform auth and OAuth (`/api/auth/*`), MCP (`/mcp`) and
 `/health`. Frontends
 live in `packages/ui` of the project scaffold and may use any framework that builds to
-static assets. Docs: <https://kinotic.ai/apps/security/authentication>.
+static assets: React, Vue, Svelte or none. Build it with the framework and the build tool the
+user asks for; when they name no build tool, use Vite. Everything below holds for every
+framework, and "Using the domain package in a UI" says what each build tool needs. Docs:
+<https://kinotic.ai/apps/security/authentication>.
 
 A UI under `packages/ui` **is** built and published by the deployment and served at its own
 site — see "The UI build contract" below for what the build is handed and what it must
@@ -44,12 +47,12 @@ skills).
 ## How the UI knows where the server is
 
 A published UI is served from its own site host, not from Kinotic, so it has to be told where
-its application's API is. The deployment tells it: it sets `VITE_KINOTIC_HOST`,
-`VITE_KINOTIC_PORT` and `VITE_KINOTIC_USE_SSL` for the build to the application's API host on
-the server it deploys to. `serverFromEnv(import.meta.env)` of `@kinotic-ai/app-api` builds the
-`server` from those variables, and `ApplicationLogin` of the same package sends the sign-in
-requests to it with `credentials: 'include'`, so the session cookie travels, and opens the
-connection on it (Recipe 1). Nothing is hand-set, and the code is the same on every server.
+its application's API is. The deployment tells it: it hands the build the application's API
+host on the server it deploys to, as three variables ("The UI build contract" below).
+`ApplicationLogin` of `@kinotic-ai/app-api` reads them itself, sends the sign-in requests to
+that host with `credentials: 'include'`, so the session cookie travels, and opens the
+connection on it (Recipe 1). The UI names no variable and no host, and its code is the same
+on every server and with every build tool below.
 
 Never write a host into a UI, and never set `KINOTIC_SERVER_HOST` for one: core reads that
 variable only in a Node or Bun process, so in a browser it does nothing, and the connection
@@ -67,35 +70,55 @@ uses the cookie flow (Recipe 1).
 Every UI package under `packages/ui` that declares a `build` script is built during the
 deployment with `bun run build` and published to its own site. The build is handed its
 application's API host, `<organizationId>--<applicationId>` under the platform's application
-API domain, as exactly three variables, and Vite exposes them to the page on its own:
+API domain, as three variables:
 
-| Variable | Value | What the UI does with it |
+| Variable | Value | Meaning |
 |---|---|---|
-| `VITE_KINOTIC_HOST` | e.g. `acme--orders.apps-api.kinotic.io` | The host the UI connects to Kinotic on from the browser |
-| `VITE_KINOTIC_PORT` | e.g. `443` | Its port |
-| `VITE_KINOTIC_USE_SSL` | `true` or `false` | Whether to connect over TLS |
+| `KINOTIC_HOST` | e.g. `acme--orders.apps-api.kinotic.io` | The host the UI connects to Kinotic on from the browser |
+| `KINOTIC_PORT` | e.g. `443` | Its port |
+| `KINOTIC_USE_SSL` | `true` or `false` | Whether to connect over TLS |
 
-Publishing needs **no `vite.config.ts` changes** — no `base`, no `define`. A UI on another
-build tool must pass the three through to the page itself. A UI that imports the domain package
-does need a domain alias and a decorator plugin in its Vite config; see below. The
-deployment hands the build no base path and no commit, and the publish uploads `dist` under
-the site's root as it is.
+A build tool exposes a variable to the page only under its own prefix, so the deployment sets
+each of the three under every one of these, and `new ApplicationLogin()` reads the ones its
+build tool exposed:
 
-The UI does not read the three itself. It hands `import.meta.env` to `serverFromEnv` of
-`@kinotic-ai/app-api` (Recipe 1), which returns the server to connect to, defaults the port to
-the scheme's, and throws when `VITE_KINOTIC_HOST` is unset or `VITE_KINOTIC_PORT` is not a port. It needs no declaration of the
-variables in a `vite-env.d.ts`.
+| Build tool | The three variables |
+|---|---|
+| Vite | `VITE_KINOTIC_HOST`, `VITE_KINOTIC_PORT`, `VITE_KINOTIC_USE_SSL` |
+| Next.js | `NEXT_PUBLIC_KINOTIC_HOST`, `NEXT_PUBLIC_KINOTIC_PORT`, `NEXT_PUBLIC_KINOTIC_USE_SSL` |
+| Rsbuild | `PUBLIC_KINOTIC_HOST`, `PUBLIC_KINOTIC_PORT`, `PUBLIC_KINOTIC_USE_SSL` |
 
-Files under `assets/` carry Vite's content hash in their name and are cached for a year;
-everything else, `index.html` included, is never cached. A file outside `assets/` that
-changes between publishes is therefore safe.
+Publishing needs **no build configuration for the address** with any of the three: no `base`,
+no `define`, no `env`, and no declaration of the variables. A UI on another build tool passes
+the three through to the page itself and gives them to the login:
+`new ApplicationLogin({ server: { host, port, useSSL } })`. A UI that imports the domain
+package does need to be pointed at its source; see "Using the domain package in a UI" below.
+The deployment hands the build no base path and no commit, and the publish uploads `dist`
+under the site's root as it is.
+
+`ApplicationLogin` reads the variables when a call is made, defaults the port to the
+scheme's, and rejects the call when the build was handed no host or a port that is not one.
+So `bun run build` passes on a machine that has none of the variables. A Next.js or Rsbuild
+UI whose every call rejects with `The build was not handed the application's API host` on
+its published site was deployed by a Kinotic that sets only the `VITE_` names: tell the user
+their Kinotic needs updating, and never write the host into the UI to get past it.
+
+A published site answers a path whose last segment has a file extension with that file, and
+**every other path with `index.html`**: it hosts a single-page application, whose own router
+shows the page for the path. A reload of `/login`, a link to `/todos/42` and the return from
+a provider's sign-in all load `index.html`.
+
+Files under `assets/` are cached for a year, so a file there must carry a content hash in
+its name, as Vite's do; everything else, `index.html` included, is never cached. A file
+outside `assets/` that changes between publishes is therefore safe.
 
 Each site publishes `version.json` (`{ "commitSha": "<commit>" }`) next to `index.html`.
 The platform reads it to decide when a site is ready. A publish deletes the previous
 commit's files.
 
 A build that leaves no `dist/index.html` **fails the deployment**, naming the UI — so a UI
-whose build writes elsewhere never publishes.
+whose build writes elsewhere never publishes. Vite and Rsbuild write to `dist` on their own;
+Next.js needs the settings under "Next.js" below.
 
 A package under `packages/ui` **without** a `build` script is treated as a library and is
 never published — that is how shared component packages live there.
@@ -125,26 +148,34 @@ title. A local Kinotic serves its sites over plain `http`, and the session cooki
 (a `__Host-` cookie), so signing in there relies on the browser treating `*.localhost` as a
 secure context: Chrome and Firefox do, Safari does not store the cookie.
 
-## Using the domain package in a Vite UI
+## Using the domain package in a UI
 
 A UI that imports the domain package (`@<project slug>/domain`, for its repositories or entity
-types) needs two things in its `vite.config.ts`:
+types) needs two things from its build tool, whichever it is:
 
-- **An alias to the domain package's source.** The deployment runs `bun run build` in the UI's
-  own directory and never builds the domain package. A production Vite build resolves the
-  package to its `dist/index.js`, which does not exist, and fails with `failed to resolve
-  import "@<project slug>/domain"`. Aliasing the package to its `index.ts` bundles the source.
-- **A plugin that compiles the decorators**, when the UI uses an entity class as a value. The
-  persistence decorators (`@Entity`, `@Id`, `@TenantId`, `@Query`, …) are standard TC39
-  decorators, and Vite 8 copies them into the bundle unchanged. No browser parses that
-  syntax, so the bundle fails to load and the page stays blank.
+- **The domain package's source.** The deployment runs `bun run build` in the UI's own
+  directory and never builds the domain package, so the `dist/index.js` the package resolves
+  to does not exist there and the build fails to resolve `@<project slug>/domain`. Pointing
+  the import at the package's `index.ts` bundles the source.
+- **Compiled decorators**, when the UI uses an entity class as a value. The persistence
+  decorators (`@Entity`, `@Id`, `@TenantId`, `@Query`, …) are standard TC39 decorators. No
+  browser parses that syntax, so a bundle that still holds them fails to load and the page
+  stays blank. Rsbuild and Next.js compile them on their own; Vite 8 copies them into the
+  bundle unchanged and needs a plugin.
 
 The decorators reach the bundle only when the UI uses an entity class as a value: `new Todo()`,
 `instanceof Todo`, or reading a static off the class. The template's domain package declares
 `"sideEffects": false`, so a UI that imports a repository and uses `Todo` only as a type
 (`import { TodoRepository, type Todo } from '@<project slug>/domain'`) has the entity module
 dropped from its bundle. A project created before the template declared it lacks the field;
-add it to `packages/domain/package.json`. When unsure which case a UI is in, add the plugin.
+add it to `packages/domain/package.json`. When unsure which case a Vite UI is in, add the
+plugin.
+
+Verify a UI of any build tool with `bun run build` in its directory, then parse the bundle:
+`node --check` on every `.js` file under `dist`. Searching the bundle for `@Entity` misses
+minified output.
+
+### Vite
 
 The plugin is `kinoticDecorators()`, exported from `@kinotic-ai/persistence/vite`. Import it;
 never write a copy of it into the UI. Add `"@kinotic-ai/persistence": "catalog:"` and
@@ -170,12 +201,68 @@ export default defineConfig({
 
 The plugin compiles every `.ts` module outside `node_modules` that imports from
 `@kinotic-ai/persistence` (the entities and repositories) and leaves the rest of the UI to
-Vite; add a framework plugin such as `vue()` after it. Verify the build with `bun run build`
-in the UI's directory, then parse the bundle, for example `node --check` on each file in
-`dist/assets/*.js`; searching the bundle for `@Entity` misses minified output. A syntax
-error in a module the plugin compiles fails the build, naming the file and line. A project
-whose `vite.config.ts` still carries its own `kinoticDecorators` function predates the
-export; the 0.7.11 entry of `references/upgrades.md` in the `create-app` skill replaces it.
+Vite; add the framework's plugin after it, `plugins: [kinoticDecorators(), react()]` or
+`vue()`. Entity and repository classes stay in `.ts` files of the domain package, never in a
+`.tsx` or `.vue` file, which the plugin leaves alone. A syntax error in a module the plugin
+compiles fails the build, naming the file and line. A project whose `vite.config.ts` still
+carries its own `kinoticDecorators` function predates the export; the 0.7.11 entry of
+`references/upgrades.md` in the `create-app` skill replaces it.
+
+### Rsbuild
+
+Rsbuild compiles the decorators on its own and follows the `paths` of the UI's
+`tsconfig.json`, so the domain package's source is the one thing to give it:
+
+```json
+// packages/ui/<name>/tsconfig.json
+{
+    "extends": "../../../tsconfig.base.json",
+    "compilerOptions": {
+        "paths": { "@<project slug>/domain": ["../../domain/index.ts"] }
+    },
+    "include": ["src"]
+}
+```
+
+### Next.js
+
+Use Next.js only when the user asks for it, and tell them this first: a published site
+answers every path with `index.html` (above), so an export with more than one route shows the
+home page when `/login` is reloaded or opened from a link, and when a provider's sign-in
+returns to `/login?error=<code>`. Links followed inside the page work. A UI with one route,
+or one built with Vite or Rsbuild and a client-side router, has no such limit.
+
+A Next.js UI is a static export, since a site is published as files:
+
+```ts
+// packages/ui/<name>/next.config.ts
+import type { NextConfig } from 'next'
+
+const config: NextConfig = {
+    // A site is published as static files, from the dist the deployment uploads
+    output: 'export',
+    distDir: 'dist'
+}
+export default config
+```
+
+- **The domain package's source:** the same `paths` entry as for Rsbuild, with
+  `"include": ["app", "next-env.d.ts"]`.
+- **Relative imports without a `.js` suffix.** Next.js does not resolve an import of
+  `./Todo.js` to `Todo.ts`, which is how the domain package's generated code imports. In
+  `.config/kinotic.config.ts` set `fileExtensionForImports: ""`, run `bun run generate`, and
+  take the suffix off the relative imports of the files the generator leaves to you
+  (`packages/domain/repositories/<Entity>Repository.ts`). The rest of the project builds the
+  same without the suffix. This lists the imports that still have it:
+
+  ```bash
+  grep -rnE "from '\.{1,2}/.*\.js'" packages/domain --include=*.ts --exclude-dir=node_modules
+  ```
+- **Client components.** A file that uses `Kinotic`, `appLogin` or a repository starts with
+  `'use client'` and makes its calls from an effect or an event handler: Next.js renders each
+  page once while the UI builds, where there is no browser and no session.
+- **The default bundler.** `next build` compiles the decorators; `next build --webpack` stops
+  at the first one with a syntax error.
 
 ## Recipe 1 — Browser SPA (session cookie)
 
@@ -205,11 +292,15 @@ project's root `package.json` pins them), and make the one object every page use
 
 ```ts
 // src/kinotic/login.ts
-import { ApplicationLogin, serverFromEnv } from '@kinotic-ai/app-api'
+import { ApplicationLogin } from '@kinotic-ai/app-api'
 
 /** The application's login at the API host the deployment built this UI against. */
-export const appLogin = new ApplicationLogin(serverFromEnv(import.meta.env))
+export const appLogin = new ApplicationLogin()
 ```
+
+That needs `@kinotic-ai/app-api` 5.0.0-beta.4 or newer. A project whose login is still
+`new ApplicationLogin(serverFromEnv(import.meta.env))` is on an older pin; the 0.7.12 entry of
+`references/upgrades.md` in the `create-app` skill moves it.
 
 | The UI | Calls | What it does |
 |---|---|---|
@@ -246,10 +337,10 @@ is created:
 
 ```ts
 // src/kinotic/login.ts
-import { ApplicationLogin, serverFromEnv } from '@kinotic-ai/app-api'
+import { ApplicationLogin } from '@kinotic-ai/app-api'
 import { SessionKeepAliveMode } from '@kinotic-ai/core'
 
-export const appLogin = new ApplicationLogin(serverFromEnv(import.meta.env), {
+export const appLogin = new ApplicationLogin({
     sessionKeepAlive: SessionKeepAliveMode.CONNECTION
 })
 ```
@@ -260,9 +351,7 @@ export const appLogin = new ApplicationLogin(serverFromEnv(import.meta.env), {
 | `CONNECTION` | Never while a connection is open on it: the open connection keeps it alive with no requests and no messages | A page left open should stay signed in, such as a dashboard on a wall screen |
 | `NONE` | Without regard to the connection, which keeps no session alive | Only requests should count as use |
 
-Ask the user which they want when it matters to the app; otherwise leave the default. The
-options object needs `@kinotic-ai/app-api` 5.0.0-beta.4 or newer; on an older pin, the 0.7.12
-entry of `references/upgrades.md` in the `create-app` skill moves the project to it.
+Ask the user which they want when it matters to the app; otherwise leave the default.
 
 `Kinotic.session.ended` reports that end. Subscribe once at startup and send the user back
 to the sign-in page. It emits once per session that ended without the page asking, after
@@ -278,13 +367,19 @@ import { Kinotic, SessionEndType } from '@kinotic-ai/core'
 
 Kinotic.session.ended.subscribe(({ type, cause }) => {
     if (type === SessionEndType.SIGNED_OUT) {
-        router.push({ path: '/login', query: { signedOut: '1' } })
+        // the UI's own router: router.push('/login?signedOut=1') in Vue, router.navigate(…) in React Router
+        router.push('/login?signedOut=1')
     } else {
         console.warn('The connection was lost', cause)
         router.push('/login')
     }
 })
 ```
+
+In a React UI built with Vite or Rsbuild, subscribe in the entry module (`src/main.tsx`)
+too, and call `appLogin.resume()` there before the first render or from the router's loader,
+not from a component's effect: React's strict mode runs each effect twice while developing,
+which would subscribe twice and connect twice.
 
 The login page shows the notice when `signedOut` is set; after signing in again,
 `appLogin.login()` opens a fresh connection. Never subscribe to
@@ -388,7 +483,7 @@ server about an email first; there is no lookup route.
 3. A page served at one of a tenant's sites signs in to that tenant with the same calls:
    the list adds the tenant's own providers ahead of the application's, and the login admits
    only the tenant's users. A page that is not a tenant site (a UI on localhost, say) names
-   the tenant when it makes the login, `new ApplicationLogin(serverFromEnv(import.meta.env), { tenantId })`;
+   the tenant when it makes the login, `new ApplicationLogin({ tenantId })`;
    the calls reject for a tenant the application lacks. The MCP tool lists the application's
    own login only.
 
