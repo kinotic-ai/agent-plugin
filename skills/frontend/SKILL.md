@@ -17,7 +17,7 @@ description: >
 
 # Frontends and Clients
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
 
 Every client — browser SPA, Node client, script — speaks the same STOMP-over-WebSocket
 protocol to the Kinotic RPC gateway. There is no REST layer for application services;
@@ -193,7 +193,7 @@ in the UI's directory, then parse the bundle, for example `node --check` on each
 `dist/assets/*.js`; searching the bundle for `@Entity` misses minified output. A syntax
 error in a module the plugin compiles fails the build, naming the file and line. A project
 whose `vite.config.ts` still carries its own `kinoticDecorators` function predates the
-export; replace the function with the import.
+export; the 0.7.11 entry of `references/upgrades.md` in the `create-app` skill replaces it.
 
 ## Recipe 1 — Browser SPA (session cookie)
 
@@ -257,8 +257,9 @@ in the order made, so a double click never opens two connections.
 
 Never write `fetch` calls to `/api/auth/*`, a `serverOptions()` or `apiUrl()` helper, or a
 `resume()` / `logout()` of the UI's own: those are the copies the packages replace. A
-project that still has them in a `src/kinotic/session.ts` predates the packages; replace
-the file with the import above.
+project that still has them in a `src/kinotic/session.ts` predates the packages; the
+0.7.11 entry of `references/upgrades.md` in the `create-app` skill says how to replace
+them, call by call.
 
 ### When the session ends
 

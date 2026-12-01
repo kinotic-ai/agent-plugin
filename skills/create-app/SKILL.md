@@ -11,7 +11,7 @@ description: >
 
 # Creating a Kinotic Application
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
 
 Follow these steps in order. Exact MCP tool contracts (argument and result JSON shapes,
 error strings) are in `references/mcp-tools.md`. The expected repository layout is in

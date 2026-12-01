@@ -171,9 +171,16 @@ which is how the skills tell tools apart.
 Every skill starts by comparing the installed plugin's `version` with the one on `main`
 (`.claude-plugin/plugin.json`) and offers the user the update when `main` is newer, so bump
 the version in all three manifests with every change to the skills or commands. The agent
-also records the version that last changed a project in that project's
-`.config/agent-plugin.json`. Both are described in
+also records the version a project has been brought up to in that project's
+`.config/agent-plugin.json`, and when that is older than the installed plugin it offers the
+user the upgrades the project is missing. All three are described in
 `skills/create-app/references/plugin-version.md`.
+
+When a change makes existing projects differ from new ones (code a package now exports, a
+file that moved, a dependency that is gone), add an entry for it to
+`skills/create-app/references/upgrades.md` under the version it is released as: what it
+changes, how to detect a project that still needs it, the steps, and how to verify them.
+Without an entry, projects created before the change keep the old shape.
 
 ## End-to-end test checklist (maintainers)
 
