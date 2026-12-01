@@ -209,14 +209,14 @@ Two things make it a publishable UI rather than a library:
    naming the UI.
 
 Any framework that builds to static assets works: React, Vue, Svelte or none, built with
-Vite, Rsbuild or Next.js. The publish uploads `dist` under the site root as it is, and the
-deployment hands the build its application's API host as the variables `KINOTIC_HOST`,
-`KINOTIC_PORT` and `KINOTIC_USE_SSL`, under the prefix each of those build tools exposes to
-the page (`VITE_`, `PUBLIC_`, `NEXT_PUBLIC_`), so the UI needs no build configuration to
-find it. A UI that imports the domain package is pointed at its TypeScript source, since the
-deployment does not build the domain package, and has the entity decorators compiled, which
-browsers cannot parse. The full contract, what each build tool needs for the domain package,
-and the browser sign-in module are in the `frontend` skill.
+Vite, Rsbuild, Next.js, webpack or another build tool. The publish uploads `dist` under the
+site root as it is, and the deployment hands the build its application's API host as the
+variables `KINOTIC_HOST`, `KINOTIC_PORT` and `KINOTIC_USE_SSL`, under the prefixes `VITE_`,
+`PUBLIC_` and `NEXT_PUBLIC_`: Vite, Rsbuild and Next.js expose them to the page on their own,
+and any other build tool is told to. A UI that imports the domain package is pointed at its
+TypeScript source, since the deployment does not build the domain package, and has the entity
+decorators compiled, which browsers cannot parse. The full contract, what each build tool
+needs, and the browser sign-in module are in the `frontend` skill.
 
 ```jsonc
 // tsconfig.json — three levels up to the base config

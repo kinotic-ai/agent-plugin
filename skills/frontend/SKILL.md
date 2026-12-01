@@ -3,11 +3,11 @@ name: frontend
 description: >
   How a frontend or Node client talks to a Kinotic application: how the UI resolves which
   server URL to connect to, how to verify a UI on its published site, Kinotic.connect, the KINOTIC_HOST build variables
-  the deployment sets for Vite, Next.js and Rsbuild, browser sign-in through the gateway's login routes and the session
+  the deployment sets and how a UI built with Vite, Rsbuild, Next.js, webpack or another build tool gets them, browser sign-in through the gateway's login routes and the session
   cookie it establishes, how a script or another client outside a browser connects, OIDC login, sign-up pages and
   application users through ApplicationLogin of @kinotic-ai/app-api and Kinotic.session of
   @kinotic-ai/core, invoking published services and entity repositories from the UI, and
-  what a React, Vue or other UI built with Vite, Rsbuild or Next.js needs to bundle the domain package and its
+  what a React, Vue or other UI needs from each of those build tools to bundle the domain package and its
   entity decorators. Use when building a Kinotic app frontend or SPA in any framework, working out what host or URL the UI should point at, wiring
   up login or authentication, sending a user whose session ended back to sign-in,
   connecting any client to a Kinotic server, or when a UI bundle fails to load with a
@@ -25,7 +25,8 @@ the only REST endpoints are platform auth and OAuth (`/api/auth/*`), MCP (`/mcp`
 live in `packages/ui` of the project scaffold and may use any framework that builds to
 static assets: React, Vue, Svelte or none. Build it with the framework and the build tool the
 user asks for; when they name no build tool, use Vite. Everything below holds for every
-framework, and "Using the domain package in a UI" says what each build tool needs. Docs:
+framework, and "What each build tool needs" has the setup for Vite, Rsbuild, Next.js, webpack
+and any other. Docs:
 <https://kinotic.ai/apps/security/authentication>.
 
 A UI under `packages/ui` **is** built and published by the deployment and served at its own
@@ -89,12 +90,12 @@ build tool exposed:
 | Rsbuild | `PUBLIC_KINOTIC_HOST`, `PUBLIC_KINOTIC_PORT`, `PUBLIC_KINOTIC_USE_SSL` |
 
 Publishing needs **no build configuration for the address** with any of the three: no `base`,
-no `define`, no `env`, and no declaration of the variables. A UI on another build tool passes
-the three through to the page itself and gives them to the login:
-`new ApplicationLogin({ server: { host, port, useSSL } })`. A UI that imports the domain
-package does need to be pointed at its source; see "Using the domain package in a UI" below.
-The deployment hands the build no base path and no commit, and the publish uploads `dist`
-under the site's root as it is.
+no `define`, no `env`, and no declaration of the variables. Any other build tool is told to
+hand the variables to the page, in its own configuration; "What each build tool needs" below
+has it for webpack and the rule for the rest. A UI that imports the domain package also has
+to be pointed at its source, with every build tool; the same section has each. The deployment
+hands the build no base path and no commit, and the publish uploads `dist` under the site's
+root as it is.
 
 `ApplicationLogin` reads the variables when a call is made, defaults the port to the
 scheme's, and rejects the call when the build was handed no host or a port that is not one.
@@ -118,7 +119,7 @@ commit's files.
 
 A build that leaves no `dist/index.html` **fails the deployment**, naming the UI — so a UI
 whose build writes elsewhere never publishes. Vite and Rsbuild write to `dist` on their own;
-Next.js needs the settings under "Next.js" below.
+Next.js and webpack are told to, as their sections below show.
 
 A package under `packages/ui` **without** a `build` script is treated as a library and is
 never published — that is how shared component packages live there.
@@ -148,10 +149,23 @@ title. A local Kinotic serves its sites over plain `http`, and the session cooki
 (a `__Host-` cookie), so signing in there relies on the browser treating `*.localhost` as a
 secure context: Chrome and Firefox do, Safari does not store the cookie.
 
-## Using the domain package in a UI
+## What each build tool needs
 
-A UI that imports the domain package (`@<project slug>/domain`, for its repositories or entity
-types) needs two things from its build tool, whichever it is:
+Whatever builds the UI has five things to get right. The table says where each build tool
+does it on its own and where the UI's configuration does it; the sections after it have the
+configuration.
+
+| | Vite | Rsbuild | Next.js | webpack |
+|---|---|---|---|---|
+| The API address reaches the page | on its own | on its own | on its own | `EnvironmentPlugin` |
+| `@<project slug>/domain` resolves to its source | `resolve.alias` | `tsconfig.json` `paths` | `tsconfig.json` `paths` | `resolve.alias` |
+| Entity decorators are compiled | `kinoticDecorators()` plugin | on its own | on its own, with the default bundler | `ts-loader` |
+| The domain package's `./Todo.js` imports find `Todo.ts` | on its own | on its own | `fileExtensionForImports: ""` | `resolve.extensionAlias` |
+| The build writes `dist/index.html` | on its own | on its own | `output: 'export'`, `distDir: 'dist'` | `output.path`, `HtmlWebpackPlugin` |
+
+The second, third and fourth rows matter only to a UI that imports the domain package
+(`@<project slug>/domain`, for its repositories or entity types). Such a UI needs two things
+from its build tool, whichever it is:
 
 - **The domain package's source.** The deployment runs `bun run build` in the UI's own
   directory and never builds the domain package, so the `dist/index.js` the package resolves
@@ -263,6 +277,85 @@ export default config
   page once while the UI builds, where there is no browser and no session.
 - **The default bundler.** `next build` compiles the decorators; `next build --webpack` stops
   at the first one with a syntax error.
+
+### webpack
+
+webpack does none of the five on its own. For a UI at `packages/ui/<name>`, with `webpack`,
+`webpack-cli`, `ts-loader`, `html-webpack-plugin` and `typescript` in its `devDependencies`
+and `"build": "webpack --mode production"` as its script:
+
+```js
+// packages/ui/<name>/webpack.config.js
+const path = require('node:path')
+const HtmlWebpackPlugin = require('html-webpack-plugin')
+const webpack = require('webpack')
+
+module.exports = {
+    entry: './src/index.tsx',
+    // Files under assets/ are cached for a year, so each carries its content hash
+    output: { path: path.resolve(__dirname, 'dist'), filename: 'assets/[name].[contenthash].js', publicPath: '/', clean: true },
+    resolve: {
+        extensions: ['.tsx', '.ts', '.js'],
+        // The domain package's generated code imports ./Todo.js for Todo.ts
+        extensionAlias: { '.js': ['.ts', '.tsx', '.js'] },
+        // The deployment builds this UI without building the domain package, so bundle its source
+        alias: { '@<project slug>/domain': path.resolve(__dirname, '../../domain/index.ts') }
+    },
+    module: {
+        // TypeScript compiles the TC39 decorators on entity and repository classes
+        rules: [{ test: /\.tsx?$/, loader: 'ts-loader', options: { transpileOnly: true }, exclude: /node_modules/ }]
+    },
+    plugins: [
+        new HtmlWebpackPlugin({ template: './index.html' }),
+        // Hands the page the address the deployment gave the build, where ApplicationLogin reads it
+        new webpack.EnvironmentPlugin({ PUBLIC_KINOTIC_HOST: '', PUBLIC_KINOTIC_PORT: '', PUBLIC_KINOTIC_USE_SSL: '' })
+    ]
+}
+```
+
+The UI's `tsconfig.json` extends `../../../tsconfig.base.json` and sets `"noEmit": false` and
+`"allowImportingTsExtensions": false` under `compilerOptions`, which `ts-loader` requires.
+`publicPath: '/'` keeps the script's address absolute, so a reload of `/todos/42` still finds
+it. With the `EnvironmentPlugin` line the login stays `new ApplicationLogin()`, as with every
+other build tool.
+
+### Any other build tool
+
+Give the tool the same five things, in its own configuration:
+
+1. **The address.** The build's environment holds the three variables under each prefix
+   (`PUBLIC_KINOTIC_HOST`, `PUBLIC_KINOTIC_PORT`, `PUBLIC_KINOTIC_USE_SSL` among them).
+   `ApplicationLogin` reads `process.env.PUBLIC_KINOTIC_HOST` and the other two by those exact
+   expressions, so a tool that replaces them with their values across the whole bundle, its
+   dependencies included, needs nothing else and the login stays `new ApplicationLogin()`.
+   Where the tool replaces them only in the UI's own files, read them there and hand them
+   over:
+
+   ```ts
+   // src/kinotic/login.ts
+   import { ApplicationLogin } from '@kinotic-ai/app-api'
+
+   export const appLogin = new ApplicationLogin({
+       server: {
+           host: process.env.PUBLIC_KINOTIC_HOST!,
+           port: Number(process.env.PUBLIC_KINOTIC_PORT),
+           useSSL: process.env.PUBLIC_KINOTIC_USE_SSL === 'true'
+       }
+   })
+   ```
+
+   Never write the host itself into the UI: it differs on every server the project deploys to.
+2. **The domain package's source:** an alias from `@<project slug>/domain` to
+   `packages/domain/index.ts`.
+3. **Compiled decorators:** a TypeScript 5 or newer compile step without
+   `experimentalDecorators`, or the tool's own support for standard (2023) decorators.
+4. **`.js`-suffixed imports:** have the tool resolve `./Todo.js` to `Todo.ts`, or take the
+   suffix off as "Next.js" above says.
+5. **The output:** `dist/index.html`, with script addresses that start at `/`, and hashed
+   file names for anything under `dist/assets/`.
+
+Then verify as above: `bun run build`, `node --check` on every `.js` file under `dist`, and
+the published site.
 
 ## Recipe 1 — Browser SPA (session cookie)
 
