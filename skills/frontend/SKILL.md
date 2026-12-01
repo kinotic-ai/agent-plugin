@@ -241,6 +241,29 @@ tabs of one UI stay signed in together and are signed out together. The page doe
 send anything for this to happen, so the connection of a tab left idle closes while it sits
 open, and every call made after that fails.
 
+That is the default. What keeps the session alive is the app's choice, made where the login
+is created:
+
+```ts
+// src/kinotic/login.ts
+import { ApplicationLogin, serverFromEnv } from '@kinotic-ai/app-api'
+import { SessionKeepAliveMode } from '@kinotic-ai/core'
+
+export const appLogin = new ApplicationLogin(serverFromEnv(import.meta.env), {
+    sessionKeepAlive: SessionKeepAliveMode.CONNECTION
+})
+```
+
+| `sessionKeepAlive` | The session expires | Choose it when |
+|---|---|---|
+| `ACTIVITY` (default) | Once it has gone unused for the timeout, as above | A tab left idle should be signed out |
+| `CONNECTION` | Never while a connection is open on it: the open connection keeps it alive with no requests and no messages | A page left open should stay signed in, such as a dashboard on a wall screen |
+| `NONE` | Without regard to the connection, which keeps no session alive | Only requests should count as use |
+
+Ask the user which they want when it matters to the app; otherwise leave the default. The
+options object needs `@kinotic-ai/app-api` 5.0.0-beta.4 or newer; on an older pin, the 0.7.12
+entry of `references/upgrades.md` in the `create-app` skill moves the project to it.
+
 `Kinotic.session.ended` reports that end. Subscribe once at startup and send the user back
 to the sign-in page. It emits once per session that ended without the page asking, after
 asking the gateway which end it was: `SIGNED_OUT` when the user was signed out, which
@@ -365,7 +388,7 @@ server about an email first; there is no lookup route.
 3. A page served at one of a tenant's sites signs in to that tenant with the same calls:
    the list adds the tenant's own providers ahead of the application's, and the login admits
    only the tenant's users. A page that is not a tenant site (a UI on localhost, say) names
-   the tenant when it makes the login, `new ApplicationLogin(serverFromEnv(import.meta.env), tenantId)`;
+   the tenant when it makes the login, `new ApplicationLogin(serverFromEnv(import.meta.env), { tenantId })`;
    the calls reject for a tenant the application lacks. The MCP tool lists the application's
    own login only.
 

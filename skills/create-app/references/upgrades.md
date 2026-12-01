@@ -17,6 +17,45 @@ Each entry has the plugin version that introduced it, and:
 Add an entry in the same change as the skill change that makes existing projects differ
 from new ones, under the plugin version that change is released as. Newest first.
 
+## 0.7.12 — `ApplicationLogin` takes its settings as an options object
+
+**Changes.** `ApplicationLogin` takes the tenant to sign in to, and what keeps the session
+alive, in one options object, so a UI can choose a keep-alive mode. The project moves to the
+package versions that have it.
+
+**Needs.** These versions or newer. Where the project's pin is older, set it to exactly the
+version here; where it is already newer, leave it.
+
+| Package | Version | Where it is pinned |
+|---|---|---|
+| `@kinotic-ai/app-api` | `5.0.0-beta.4` | root `package.json` `catalog` |
+| `@kinotic-ai/kinotic-cli` | `5.2.0-beta.51` | root `devDependencies` |
+
+Before changing anything, check that the registry has them
+(`bun pm view @kinotic-ai/app-api@5.0.0-beta.4 version`). If it does not, the upgrade cannot
+be applied yet: tell the user, and carry on as if they had declined it.
+
+**Detect.** Either of:
+
+- The root `package.json` `catalog` pins `@kinotic-ai/app-api` below `5.0.0-beta.4`.
+- A file calls `new ApplicationLogin(` with a second argument that is not an object, which
+  was the tenant id.
+
+A project that does not name `@kinotic-ai/app-api` at all needs the 0.7.11 entry first.
+
+**Steps.**
+
+1. **Pins, in the root `package.json`.** Set the versions under "Needs".
+2. **Each `new ApplicationLogin(server, tenantId)`** becomes
+   `new ApplicationLogin(server, { tenantId })`.
+
+**Verify.**
+
+1. `bun install` passes, and `bun.lock` holds one version of each package:
+   `grep -oE '"@kinotic-ai/[a-z-]+@[0-9][^"]*"' bun.lock | sort -u` prints each package once.
+2. `bun run type-check` passes.
+3. In each UI's directory, `bun run build` passes.
+
 ## 0.7.11 — Sign-in, the session and the Vite plugin come from the packages
 
 **Changes.** The project stops carrying code that the Kinotic packages now export: a UI's
@@ -30,13 +69,13 @@ version here; where it is already newer, leave it.
 
 | Package | Version | Where it is pinned |
 |---|---|---|
-| `@kinotic-ai/app-api` | `5.0.0-beta.3` | root `package.json` `catalog` (new) |
+| `@kinotic-ai/app-api` | `5.0.0-beta.4` | root `package.json` `catalog` (new) |
 | `@kinotic-ai/core` | `5.0.0-beta.31` | root `catalog` |
 | `@kinotic-ai/persistence` | `5.0.0-beta.22` | root `catalog` |
-| `@kinotic-ai/kinotic-cli` | `5.2.0-beta.50` | root `devDependencies` |
+| `@kinotic-ai/kinotic-cli` | `5.2.0-beta.51` | root `devDependencies` |
 
 Before changing anything, check that the registry has them
-(`bun pm view @kinotic-ai/app-api@5.0.0-beta.3 version`). If it does not, the upgrade cannot
+(`bun pm view @kinotic-ai/app-api@5.0.0-beta.4 version`). If it does not, the upgrade cannot
 be applied yet: tell the user, and carry on as if they had declined it.
 
 **Detect.** Any of:
@@ -84,7 +123,7 @@ be applied yet: tell the user, and carry on as if they had declined it.
    | The `LoginMethod` interface, `type: 'PASSWORD' \| 'OIDC'` | `LoginMethod` and `LoginMethodType` of `@kinotic-ai/app-api`; compare with `LoginMethodType.PASSWORD` and `LoginMethodType.OIDC` |
    | `startSignUp(email)`, read by `kind: 'emailed' \| 'link'` | `appLogin.startSignUp(email)`, read by `type`: `SignUpStartedType.EMAILED` or `SignUpStartedType.LINK` |
    | `completeSignUp(token, password, displayName)`, which sent the browser to `/login?created=1` itself when the connection failed | `appLogin.completeSignUp(…)`, which resolves `null` in that case: route to `/login?created=1` on `null`, and onward otherwise |
-   | A `tenantId` passed to these calls | `new ApplicationLogin(serverFromEnv(import.meta.env), tenantId)`, once |
+   | A `tenantId` passed to these calls | `new ApplicationLogin(serverFromEnv(import.meta.env), { tenantId })`, once |
 
    Keep the UI's pages, routes and messages as they are; only the calls change. Remove the
    `VITE_KINOTIC_*` declarations from `src/vite-env.d.ts` only if no other file of the UI
