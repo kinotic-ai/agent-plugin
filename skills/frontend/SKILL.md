@@ -6,7 +6,8 @@ description: >
   the deployment sets, browser sign-in through the gateway's login routes and the session
   cookie it establishes, BasicCredentialsResolver and BearerCredentialsResolver for Bun
   and Node clients, machine identities via environment credentials, OIDC login, sign-up pages and
-  application users, invoking published services and entity repositories from the UI, and
+  application users through ApplicationLogin of @kinotic-ai/app-api and Kinotic.session of
+  @kinotic-ai/core, invoking published services and entity repositories from the UI, and
   the vite.config.ts a UI needs to bundle the domain package and its entity decorators. Use when building a
   Kinotic app frontend or SPA, working out what host or URL the UI should point at, wiring
   up login or authentication, sending a user whose session ended back to sign-in,
@@ -16,7 +17,7 @@ description: >
 
 # Frontends and Clients
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
 
 Every client — browser SPA, Node client, script — speaks the same STOMP-over-WebSocket
 protocol to the Kinotic RPC gateway. There is no REST layer for application services;
@@ -61,10 +62,10 @@ site, not Kinotic. So the UI passes `server` explicitly.
 
 A published UI is served from its own site host, and the deployment sets `VITE_KINOTIC_HOST`,
 `VITE_KINOTIC_PORT` and `VITE_KINOTIC_USE_SSL` for the build to the application's API host on
-the server it deploys to. `connect()` is handed a `server` built from those variables, and the
-REST calls are built from the same values and sent with `credentials: 'include'` so the session
-cookie travels. Recipe 1's `serverOptions()` / `apiUrl()` are that code, and the platform's own
-consoles connect the same way. Nothing is hand-set, and the code is the same on every server.
+the server it deploys to. `serverFromEnv(import.meta.env)` of `@kinotic-ai/app-api` builds the
+`server` from those variables, and `ApplicationLogin` of the same package sends the sign-in
+requests to it with `credentials: 'include'`, so the session cookie travels, and opens the
+connection on it (Recipe 1). Nothing is hand-set, and the code is the same on every server.
 
 The session cookie is `SameSite=Lax`, which is sent whenever the API and the site share a
 site, as an application's API host and its sites do: both under `kinotic.io` on Kinotic Cloud
@@ -92,19 +93,10 @@ does need a domain alias and a decorator plugin in its Vite config; see below. T
 deployment hands the build no base path and no commit, and the publish uploads `dist` under
 the site's root as it is.
 
-Declare the UI's ambient typing once, so `import.meta.env.VITE_KINOTIC_*` type-checks
-(Vite's `vite/client` types merge with it):
-
-```ts
-// src/vite-env.d.ts
-/// <reference types="vite/client" />
-
-interface ImportMetaEnv {
-    readonly VITE_KINOTIC_HOST?: string
-    readonly VITE_KINOTIC_PORT?: string
-    readonly VITE_KINOTIC_USE_SSL?: string
-}
-```
+The UI does not read the three itself. It hands `import.meta.env` to `serverFromEnv` of
+`@kinotic-ai/app-api` (Recipe 1), which returns the server to connect to, defaults the port to
+the scheme's, and throws when `VITE_KINOTIC_HOST` is unset or `VITE_KINOTIC_PORT` is not a port. It needs no declaration of the
+variables in a `vite-env.d.ts`.
 
 Files under `assets/` carry Vite's content hash in their name and are cached for a year;
 everything else, `index.html` included, is never cached. A file outside `assets/` that
@@ -172,41 +164,18 @@ The decorators reach the bundle only when the UI uses an entity class as a value
 dropped from its bundle. A project created before the template declared it lacks the field;
 add it to `packages/domain/package.json`. When unsure which case a UI is in, add the plugin.
 
-Write the plugin into the UI's own `vite.config.ts`, and add `typescript` to the UI's
-`devDependencies`. For a UI at `packages/ui/<name>`:
+The plugin is `kinoticDecorators()`, exported from `@kinotic-ai/persistence/vite`. Import it;
+never write a copy of it into the UI. Add `"@kinotic-ai/persistence": "catalog:"` and
+`typescript` to the UI's `devDependencies`. For a UI at `packages/ui/<name>`:
 
 ```typescript
 // vite.config.ts
 import { fileURLToPath } from 'node:url'
-import { defineConfig, type Plugin } from 'vite'
-import ts from 'typescript'
-
-// Compiles the TC39 decorators on entity and repository classes, which Vite leaves in the bundle
-function kinoticDecorators(): Plugin {
-    return {
-        name: 'kinotic-decorators',
-        enforce: 'pre',
-        transform(code, id) {
-            const file = id.split('?', 1)[0]
-            if (!file.endsWith('.ts') || file.includes('/node_modules/')
-                || !/from\s*['"]@kinotic-ai\/persistence['"]/.test(code)) {
-                return
-            }
-            const result = ts.transpileModule(code, {
-                fileName: file,
-                compilerOptions: {
-                    target: ts.ScriptTarget.ES2022,
-                    module: ts.ModuleKind.ESNext,
-                    useDefineForClassFields: true,
-                    sourceMap: true
-                }
-            })
-            return { code: result.outputText, map: result.sourceMapText }
-        }
-    }
-}
+import { kinoticDecorators } from '@kinotic-ai/persistence/vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
+    // Compiles the TC39 decorators on entity and repository classes, which Vite leaves in the bundle
     plugins: [kinoticDecorators()],
     resolve: {
         // The deployment builds this UI without building the domain package, so bundle its source
@@ -221,7 +190,10 @@ The plugin compiles every `.ts` module outside `node_modules` that imports from
 `@kinotic-ai/persistence` (the entities and repositories) and leaves the rest of the UI to
 Vite; add a framework plugin such as `vue()` after it. Verify the build with `bun run build`
 in the UI's directory, then parse the bundle, for example `node --check` on each file in
-`dist/assets/*.js`; searching the bundle for `@Entity` misses minified output.
+`dist/assets/*.js`; searching the bundle for `@Entity` misses minified output. A syntax
+error in a module the plugin compiles fails the build, naming the file and line. A project
+whose `vite.config.ts` still carries its own `kinoticDecorators` function predates the
+export; the 0.7.11 entry of `references/upgrades.md` in the `create-app` skill replaces it.
 
 ## Recipe 1 — Browser SPA (session cookie)
 
@@ -252,162 +224,83 @@ the session cookie is the credential, and the gateway's login route establishes 
   **Users**); the route does not authenticate organization members.
 - `GET /api/auth/me` answers `204` when the browser holds a live session and `401`
   otherwise. `POST /api/auth/logout` ends the session.
-- Every request carries `credentials: 'include'`, and `Kinotic.connect` takes only the
+- Every request carries `credentials: 'include'`, and the connection takes only the
   server: the STOMP upgrade rides the cookie.
 
+The UI writes none of those requests. `ApplicationLogin` of `@kinotic-ai/app-api` is the
+client of the app server's sign-in and sign-up routes, and `Kinotic.session` of
+`@kinotic-ai/core` owns the session: it is the only code that calls `/api/auth/me` and
+`/api/auth/logout`. Add both packages to the UI's `dependencies` as `"catalog:"` (the
+project's root `package.json` pins them), and make the one object every page uses:
+
 ```ts
-// src/kinotic/session.ts
-//
-// Sign-in for a Kinotic app UI. The deploy builds the UI with three variables naming the
-// platform it was published against, and Vite exposes them to the page on its own:
-//   VITE_KINOTIC_HOST     e.g. acme--orders.apps-api.kinotic.io, the application's API host
-//   VITE_KINOTIC_PORT     e.g. 443
-//   VITE_KINOTIC_USE_SSL  "true" | "false"
-//
-// A browser cannot set WebSocket upgrade headers, so credentials never go to Kinotic.connect
-// here. The gateway's login route establishes the session cookie, and the STOMP upgrade rides
-// that cookie; connect() takes only the server.
+// src/kinotic/login.ts
+import { ApplicationLogin, serverFromEnv } from '@kinotic-ai/app-api'
 
-import { Kinotic, type ServerInfo } from '@kinotic-ai/core'
-
-/** The platform this UI was built against. */
-export function serverOptions(): ServerInfo {
-    const host = import.meta.env.VITE_KINOTIC_HOST
-    if (!host) {
-        throw new Error('VITE_KINOTIC_HOST is not set: the build was not handed the platform address')
-    }
-    const useSSL = import.meta.env.VITE_KINOTIC_USE_SSL === 'true'
-    const port = parseInt(import.meta.env.VITE_KINOTIC_PORT || (useSSL ? '443' : '80'))
-    return { host, port, useSSL }
-}
-
-/** Absolute URL of a gateway REST path on that platform. */
-export function apiUrl(path: string): string {
-    const { host, port, useSSL } = serverOptions()
-    return `${useSSL ? 'https' : 'http'}://${host}:${port}${path.startsWith('/') ? path : `/${path}`}`
-}
-
-/**
- * Signs in with an application user's email and password, then opens the connection.
- * Rejects with the gateway's message ("Invalid credentials" when it gives none).
- */
-export async function login(email: string, password: string): Promise<void> {
-    const res = await fetch(apiUrl('/api/auth/app/login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',            // stores the Set-Cookie from the API's origin
-        body: JSON.stringify({ email, password }),
-    })
-    if (!res.ok) {
-        throw new Error(await errorMessage(res, 'Invalid credentials'))
-    }
-    await connect()
-}
-
-/**
- * Reconnects a returning tab: true when the browser still holds a live session and the
- * connection is open, false when the user must sign in. Rejects when the session is live
- * but the connection cannot be opened, so a caller can tell the two apart.
- */
-export async function resume(): Promise<boolean> {
-    const res = await fetch(apiUrl('/api/auth/me'), { credentials: 'include' })
-    if (!res.ok) {
-        return false
-    }
-    await connect()
-    return true
-}
-
-/** Closes the connection and ends the browser session. */
-export async function logout(): Promise<void> {
-    connected = false
-    try {
-        await Kinotic.disconnect(true)
-    } finally {
-        // sent even when the disconnect fails, or the session stays signed in
-        await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' })
-    }
-}
-
-// true while a connection this module opened is meant to be open, so watchSession() ignores
-// the close logout() makes
-let connected = false
-
-async function connect(): Promise<void> {
-    await Kinotic.connect({
-        server: serverOptions(),
-        // bounded so a session the gateway no longer honors fails fast instead of retrying
-        // the upgrade forever with no feedback on the login button
-        maxConnectionAttempts: 3,
-    })
-    connected = true
-}
-
-async function errorMessage(res: Response, fallback: string): Promise<string> {
-    try {
-        const body = await res.json() as { error?: string }
-        return body.error ?? fallback
-    } catch {
-        return fallback
-    }
-}
+/** The application's login at the API host the deployment built this UI against. */
+export const appLogin = new ApplicationLogin(serverFromEnv(import.meta.env))
 ```
+
+| The UI | Calls | What it does |
+|---|---|---|
+| Starts, or returns to an open tab | `await appLogin.resume()` | Opens the connection on the session cookie. Rejects when the user is not signed in, so the UI shows the login page |
+| Submits the login form | `await appLogin.login(email, password)` | Signs in, then opens the connection. Rejects with the server's message; when it gives none, `Invalid credentials` for a refused login and `Could not sign in` otherwise |
+| Signs out | `await Kinotic.session.logout()` | Ends the session on the server, then closes the connection. Always resolves |
+| Shows who is signed in | `Kinotic.session.connectedInfo?.participant` | The participant of the open connection, `null` while there is none |
+
+`resume()` and `login()` resolve with the connection's `ConnectedInfo`. Both make at most
+three attempts to connect, so a gateway that cannot be reached fails the sign-in instead of
+leaving the login button waiting. The same bound applies when an open connection drops:
+after three failed reconnects it ends for good and `Kinotic.session.ended` reports
+`CONNECTION_LOST` (below). Calls to `resume()`, `login()` and `logout()` run one at a time,
+in the order made, so a double click never opens two connections.
+
+Never write `fetch` calls to `/api/auth/*`, a `serverOptions()` or `apiUrl()` helper, or a
+`resume()` / `logout()` of the UI's own: those are the copies the packages replace. A
+project that still has them in a `src/kinotic/session.ts` predates the packages; the
+0.7.11 entry of `references/upgrades.md` in the `create-app` skill says how to replace
+them, call by call.
 
 ### When the session ends
 
 The gateway closes a connection opened with the session cookie as soon as its session ends:
 the session expires, or the user signs out in another tab, or the user is disabled. When the
 session expires depends on the connection's `sessionKeepAlive` option. In the default
-`ACTIVITY` mode, which `connect()` above uses, the session expires once it has gone unused
+`ACTIVITY` mode, which `appLogin.resume()` and `appLogin.login()` use, the session expires once it has gone unused
 for `kinotic.apiGateway.sessionTimeout` (30 minutes by default). Use means a request or a
 message sent to the gateway from any tab on the session, so tabs of one UI stay signed in
 together and are signed out together. The page does not have to send anything for this to
 happen, so the connection of a tab left idle closes while it sits open, and every call made
 after that fails. In `CONNECTION` mode an open connection keeps the session alive on its
 own, so only a sign-out or a disabled user ends it; in `NONE` mode a connection keeps no
-session alive. Subscribe once at startup and send the user
-back to the sign-in page. Ask `GET /api/auth/me` which end it was: a `401` means the user
-was signed out, which deserves a neutral notice ("You were signed out"), not an error;
-anything else, or no answer within a few seconds, means the connection was lost while the
-session lives.
+session alive.
+
+`Kinotic.session.ended` reports that end. Subscribe once at startup and send the user back
+to the sign-in page. It emits once per session that ended without the page asking, after
+asking the gateway which end it was: `SIGNED_OUT` when the user was signed out, which
+deserves a neutral notice ("You were signed out"), not an error, and `CONNECTION_LOST` when
+the connection ended for good while the session lives, or the gateway gave no answer within
+a few seconds. A connection the client is reconnecting on its own, and one the page closed
+with `Kinotic.session.logout()`, emit nothing.
 
 ```ts
-// src/kinotic/session.ts, beside login(), resume() and logout()
+// src/main.ts, once, before the first resume()
+import { Kinotic, SessionEndType } from '@kinotic-ai/core'
 
-/**
- * Calls onSignedOut when the session behind the open connection ends, and onLost when the
- * connection ends for good while the session is still live. Call once, at startup.
- */
-export function watchSession(onSignedOut: () => void, onLost: (reason: Error | null) => void): void {
-    Kinotic.eventBus.connectionEnded.subscribe(async (reason: Error | null) => {
-        // the client reconnects on its own after a drop, and logout() closes its own connection
-        if (Kinotic.eventBus.isConnectionActive() || !connected) {
-            return
-        }
-        connected = false
-        let signedOut = false
-        try {
-            const res = await fetch(apiUrl('/api/auth/me'), {
-                credentials: 'include',
-                signal: AbortSignal.timeout(5000),
-            })
-            signedOut = res.status === 401
-        } catch {
-            // the server did not answer, so the connection was lost
-        }
-        if (signedOut) {
-            onSignedOut()
-        } else {
-            onLost(reason)
-        }
-    })
-}
+Kinotic.session.ended.subscribe(({ type, cause }) => {
+    if (type === SessionEndType.SIGNED_OUT) {
+        router.push({ path: '/login', query: { signedOut: '1' } })
+    } else {
+        console.warn('The connection was lost', cause)
+        router.push('/login')
+    }
+})
 ```
 
-Both callbacks route to the sign-in page; after signing in again, `login()` opens a fresh
-connection. With Vue Router, for example:
-`watchSession(() => router.push({ path: '/login', query: { signedOut: '1' } }), () => router.push('/login'))`,
-with the login page showing the notice when `signedOut` is set.
+The login page shows the notice when `signedOut` is set; after signing in again,
+`appLogin.login()` opens a fresh connection. Never subscribe to
+`Kinotic.eventBus.connectionEnded` to detect this, or ask `/api/auth/me` from the UI: that is
+what `ended` does.
 
 One condition applies only to a **self-hosted** server; on Kinotic Cloud it is already
 settled. The cookie is `SameSite=Lax`, sent when the API and the site share a site — which
@@ -483,7 +376,7 @@ an identity at a provider never grants access by itself. A user comes from one o
 
 - **An invitation.** An organization admin invites the email from the portal's
   Application → **Users** page; the invitee accepts the emailed link with a password and
-  from then on signs in through Recipe 1's `login()`.
+  from then on signs in through Recipe 1's `appLogin.login()`.
 - **Sign-up with an email and a password.** While the application's **Email and
   password** provider has `createUserOnSignIn` on, and only while the application's
   `tenantManagement` is `SYSTEM`, a new person signs up on the UI's `/signup` page
@@ -502,9 +395,9 @@ no user and nothing to create one ends at `no_user`; one whose email the applica
 already holds under another method ends at `user_exists`; a Microsoft account whose email
 the token does not vouch for ends at `email_not_verified`.
 
-The login page offers every method at once — the password form (Recipe 1's `login()`)
-and a "Continue with <name>" button per provider — and never asks the server about an
-email first; there is no lookup route.
+The login page offers every method at once — the password form (Recipe 1's
+`appLogin.login()`) and a "Continue with <name>" button per provider — and never asks the
+server about an email first; there is no lookup route.
 
 1. To see what the login offers, call the MCP tool whose description begins with
    `Application Service Get Login Methods`, with `{"applicationId": "..."}` (Kinotic
@@ -514,146 +407,93 @@ email first; there is no lookup route.
    true means new people may sign up through it. A list with no `OIDC` entry means the
    login is password only — tell the user rather than writing provider buttons nobody can
    use.
-2. At runtime the page reads the same list from its API host, with
-   `credentials: 'include'` as in Recipe 1:
-   - `GET /api/auth/app/login/methods` answers the same
-     `[{ configurationId, type, name, provider, signUp }]` — `provider` is the kind's key
-     (`google`, `azure-ad`, `okta`, …) for branding, `null` for `PASSWORD`.
-   - A button posts to `POST /api/auth/app/login/oidc/start/<configurationId>` (no body)
-     and answers `{ "redirect": "…" }`; send the browser there. `400` for a configuration
-     the login does not offer, `403` from a page that is not one of the application's UIs.
-     The flow's state lives in the API host's session, so the start needs
-     `credentials: 'include'`.
+2. At runtime the page reads the same list with `await appLogin.loginMethods()`, which
+   answers `LoginMethod[]`, `{ configurationId, type, name, provider, signUp }` in the order
+   to show them:
+   - `type` is `LoginMethodType.PASSWORD` for the email and password form, or
+     `LoginMethodType.OIDC` for a provider button. `provider` is the kind's key (`google`,
+     `azure-ad`, `okta`, …) for branding, `null` for `PASSWORD`.
+   - A button calls `await appLogin.continueWith(method)`, and the browser leaves the page
+     for the provider. It rejects with the server's message for a configuration the login
+     does not offer, or from a page that is not one of the application's UIs.
    - The provider returns to the API host (a shared registration via the app server's
      shared host), which sets the session cookie and sends the browser to `/` on the site
-     that started the sign-in. Recipe 1's `resume()` then sees the live session and opens
-     the connection.
+     that started the sign-in. The UI's startup `appLogin.resume()` then finds the live
+     session and opens the connection.
    - A failed sign-in lands on `<site>/login?error=<code>` (`no_user`, `user_disabled`,
      `user_exists`, `email_not_verified`, `handoff_invalid`, `state_mismatch`,
      `exchange_failed`, …; `no_user` and `email_not_verified` add `&provider=<key>` naming
      the provider that verified the identity), so the UI needs a `/login` route that shows
      the error and the methods again. One whose flow session is lost lands on the
      application's primary UI's `/login` instead.
+
+   ```ts
+   import { LoginMethodType, type LoginMethod } from '@kinotic-ai/app-api'
+   import { appLogin } from './kinotic/login'
+
+   const methods: LoginMethod[] = await appLogin.loginMethods()
+   const passwordMethod = methods.find(method => method.type === LoginMethodType.PASSWORD)   // show the form when present
+   const providers = methods.filter(method => method.type === LoginMethodType.OIDC)          // one button each
+   // a provider's button: await appLogin.continueWith(method)
+   ```
 3. A page served at one of a tenant's sites signs in to that tenant with the same calls:
-   the list adds the tenant's own providers ahead of the application's, and
-   `/api/auth/app/login` admits only the tenant's users. A page that is not a tenant site
-   (a UI on localhost, say) names the tenant with `?tenantId=` on the methods `GET` and
-   the start, and `tenantId` in the password body; `404` for a tenant the application
-   lacks. The MCP tool lists the application's own login only.
+   the list adds the tenant's own providers ahead of the application's, and the login admits
+   only the tenant's users. A page that is not a tenant site (a UI on localhost, say) names
+   the tenant when it makes the login, `new ApplicationLogin(serverFromEnv(import.meta.env), tenantId)`;
+   the calls reject for a tenant the application lacks. The MCP tool lists the application's
+   own login only.
 
 ### Sign-up with an email and a password
 
 While the `PASSWORD` entry's `signUp` is true, the UI serves a `/signup` page and the
 `/signup/verify` page the link opens; a tenant's site signs no one up.
 
-- `/signup` posts `{ email }` to `POST /api/auth/app/signup`. The answer depends on whether
-  the server sends email, and the page must handle both, since the same app runs on every
+- `/signup` calls `await appLogin.startSignUp(email)`. The answer depends on whether the
+  server sends email, and the page must handle both, since the same app runs on every
   server:
-  - `202` — the link was emailed. Tell the person to check their inbox. It answers `202`
-    for every email, including one that already has a user, so it reveals nothing.
-  - `200 { verificationUrl }` — the server sends no email (a local server does not), so
-    show the link on the page for the person to open. Never tell them to check their
-    inbox here: nothing was sent.
-  - `409` — the server sends no email and the email already has a user; offer sign-in.
+  - `{ type: SignUpStartedType.EMAILED }` — the link was emailed. Tell the person to check
+    their inbox. The server answers this for every email, including one that already has a
+    user, so it reveals nothing.
+  - `{ type: SignUpStartedType.LINK, verificationUrl }` — the server sends no email (a local
+    server does not), so show the link on the page for the person to open. Never tell them
+    to check their inbox here: nothing was sent.
+  - It rejects with `An account already exists for this email. Sign in instead.` when the
+    server sends no email and the email already has a user; offer sign-in.
 
   Returning the link is intended, not a hole for the app to close. A Kinotic server sends
   no email only when its operator turned email off (`kinotic.domain.email.enabled: false`),
   as the local Kinotic `kinotic local up` starts on the developer's own machine does so they
   can try their app without an email service; only the developer can reach it, so handing
-  them the link exposes nothing. A server that sends email, Kinotic Cloud included, answers
-  `202` and never puts the link in a response. The server decides which answer to give, so
-  the page shows whatever it receives: never hide the link, check which server it runs on,
-  or treat the `200` as a misconfiguration.
+  them the link exposes nothing. A server that sends email, Kinotic Cloud included, never
+  puts the link in a response. The server decides which answer to give, so the page shows
+  whatever it receives: never hide the link, check which server it runs on, or treat the
+  link as a misconfiguration.
 - `/signup/verify?token=…` asks for a password and an optional name (at most 200
-  characters) and posts `{ token, password, displayName }` to
-  `POST /api/auth/app/signup/complete`, which answers `204` with the session cookie;
-  then open the connection as Recipe 1's `login()` does. `400` for a token that is
-  unknown, used or expired; `409` when the email already has a user, who signs in.
-  The `204` creates the account and spends the link, so when opening the connection fails
-  after it, send the person to `/login` to sign in with their new password instead of
+  characters) and calls `await appLogin.completeSignUp(token, password, displayName)`, which
+  creates the user, signs the page in and opens the connection. It rejects with the
+  server's message for a token that is unknown, used or expired, and when the email already
+  has a user, who signs in. It resolves with the connection's `ConnectedInfo`, or with
+  `null` when the account was created but the connection could not be opened. Completing the
+  sign-up creates the account and spends the link, so on `null` send the person to the login
+  page to sign in with their new password, with a notice that the account exists, instead of
   leaving them on a page whose link no longer works.
 
 ```ts
-// src/kinotic/session.ts, beside Recipe 1's login()
+import { SignUpStartedType } from '@kinotic-ai/app-api'
+import { appLogin } from './kinotic/login'
 
-/** A sign-in method the login offers, as GET /api/auth/app/login/methods lists it. */
-export interface LoginMethod {
-    configurationId: string
-    type: 'PASSWORD' | 'OIDC'
-    name: string
-    provider: string | null
-    signUp: boolean
+// /signup
+const started = await appLogin.startSignUp(email)
+if (started.type === SignUpStartedType.LINK) {
+    showLink(started.verificationUrl)        // nothing was emailed: the person opens this link
+} else {
+    showCheckYourInbox()
 }
 
-/** The methods to render, in order: the password form for PASSWORD, a "Continue with <name>" button per OIDC. */
-export async function loginMethods(): Promise<LoginMethod[]> {
-    const res = await fetch(apiUrl('/api/auth/app/login/methods'), { credentials: 'include' })
-    if (!res.ok) {
-        throw new Error(await errorMessage(res, 'Could not load sign-in methods'))
-    }
-    return await res.json() as LoginMethod[]
-}
-
-/** Starts a sign-in through one provider; the browser leaves the page. */
-export async function continueWith(method: LoginMethod): Promise<void> {
-    const res = await fetch(apiUrl(`/api/auth/app/login/oidc/start/${encodeURIComponent(method.configurationId)}`), {
-        method: 'POST',
-        credentials: 'include',            // the flow's state rides the API host's session
-    })
-    if (!res.ok) {
-        throw new Error(await errorMessage(res, 'Could not start sign-in'))
-    }
-    const { redirect } = await res.json() as { redirect: string }
-    window.location.assign(redirect)
-}
-
-/** What the sign-up page shows once the email is accepted. */
-export type SignUpStarted =
-    | { kind: 'emailed' }                              // tell the person to check their inbox
-    | { kind: 'link', verificationUrl: string }        // no email is sent: show this link to open
-
-/** Starts a sign-up; rejects with 'An account already exists' when the server reports the email has a user. */
-export async function startSignUp(email: string): Promise<SignUpStarted> {
-    const res = await fetch(apiUrl('/api/auth/app/signup'), {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-    })
-    if (res.status === 409) {
-        throw new Error('An account already exists for this email. Sign in instead.')
-    }
-    if (!res.ok) {
-        throw new Error(await errorMessage(res, 'Could not start sign-up'))
-    }
-    let ret: SignUpStarted
-    if (res.status === 200) {
-        const { verificationUrl } = await res.json() as { verificationUrl: string }
-        ret = { kind: 'link', verificationUrl }
-    } else {
-        ret = { kind: 'emailed' }
-    }
-    return ret
-}
-
-/** Completes a sign-up from /signup/verify?token=…, then opens the connection as login() does. */
-export async function completeSignUp(token: string, password: string, displayName?: string): Promise<void> {
-    const res = await fetch(apiUrl('/api/auth/app/signup/complete'), {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, password, displayName }),
-    })
-    if (!res.ok) {
-        throw new Error(await errorMessage(res, 'Could not finish sign-up'))
-    }
-    try {
-        await connect()
-    } catch {
-        // the account exists and the link is spent, so the person continues by signing in
-        window.location.assign('/login?created=1')
-    }
-}
+// /signup/verify?token=…
+const token = new URLSearchParams(window.location.search).get('token')!
+const connected = await appLogin.completeSignUp(token, password, displayName)
+router.push(connected ? '/' : { path: '/login', query: { created: '1' } })
 ```
 
 ## Calling services from the frontend

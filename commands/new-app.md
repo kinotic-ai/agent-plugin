@@ -2,7 +2,7 @@
 description: Create a new Kinotic application end to end
 ---
 
-Before anything else, run the plugin update check in the `create-app` skill's `references/plugin-version.md`.
+Before anything else, run the plugin update check in the `create-app` skill's `references/plugin-version.md`. A new application's project has no upgrades to apply.
 
 Create a new Kinotic application by following the workflow in the kinotic `create-app`
 skill exactly: help the user sign up for Kinotic OS (or sign in) and connect its MCP

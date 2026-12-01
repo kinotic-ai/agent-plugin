@@ -1,9 +1,9 @@
-# Plugin version: update check and project stamp
+# Plugin version: update check, project upgrades and project stamp
 
 Every Kinotic skill and command runs this check once per session, before its first other
-step, and reads a project's stamp (step 3 and step 5) again whenever it starts work in another
-Kinotic project in the same session. It stamps a project's `.config/` with the plugin version whenever it changes that
-project's files.
+step, and reads a project's stamp (step 3 and steps 5 and 6) again whenever it starts work in
+another Kinotic project in the same session. It offers a project the upgrades it is missing,
+and stamps the project's `.config/` with the plugin version it has been brought up to.
 
 ## Check for a newer plugin
 
@@ -40,24 +40,63 @@ project's files.
    would not have brought the stamp's version or was declined, tell the user that a newer
    plugin version (the stamp's) last changed this project than the one installed, and ask
    whether to go on with the installed version.
-6. **Otherwise**, including when the installed version cannot be read, carry on without
+6. **When the project stamp is older than the version you will work with, or the project
+   has no stamp**, look for upgrades the project is missing, as "Upgrade the project" below
+   says.
+7. **Otherwise**, including when the installed version cannot be read, carry on without
    mentioning the check.
+
+Compare versions number by number (`0.7.9` is older than `0.7.10`).
 
 Never edit the installed plugin's files; update it only through the host's commands above.
 
+## Upgrade the project
+
+A plugin version can change how a project is built: a package to import from instead of
+code the project carries, a file that moved, a dependency that is gone. Each such change has
+an entry in `references/upgrades.md` in the `create-app` skill, under the plugin version
+that introduced it, saying how to tell that a project still needs it and the steps that
+bring the project up to it.
+
+1. **Collect the entries to consider**: those of a version newer than the project's stamp
+   and no newer than the version you will work with, oldest first. A project with no stamp
+   considers every entry.
+2. **Run each entry's "Detect"** against the project's files. An entry whose check finds
+   nothing does not apply: the project was created after it, or already has it.
+3. **When no entry applies**, the project is up to date; carry on without mentioning the
+   check.
+4. **When one or more apply**, tell the user before doing anything else: name the stamp's
+   version (or that the project has none) and the version you will work with, and for each
+   entry that applies give its title and what it changes in the project. Ask whether to
+   apply them now.
+   - **Yes:** apply the entries in order, oldest first, each by its own steps, and run its
+     "Verify". Stamp the project (below) and commit the upgrade by itself, before the work
+     the user asked for, so that work is not mixed into it. If an entry's "Verify" fails
+     and you cannot fix it, stop, show the user what failed, and leave the stamp as it was.
+   - **No:** carry on with the task, do not ask again in this session, and leave the stamp
+     as it is, so the upgrade is offered again next time.
+
+An upgrade is the one case where an `@kinotic-ai/*` pin is changed by hand: an entry that
+needs newer packages names the versions, and the pins move to exactly those.
+
 ## Stamp the project
 
-A Kinotic project records the plugin version that last changed it in
+A Kinotic project records the plugin version it has been brought up to in
 `.config/agent-plugin.json` at the repository root:
 
 ```json
 {
-    "version": "0.7.10"
+    "version": "0.7.11"
 }
 ```
 
 Whenever you change a Kinotic project's files, write the installed plugin version
 (step 1 above) to that file, creating it if it is missing. When the change is committed,
-the stamp goes in the same commit. Never lower the stamp: when it already holds a newer
-version than the installed plugin, leave it as it is (the check above has already told the
-user).
+the stamp goes in the same commit. Two exceptions:
+
+- **Never raise the stamp past an upgrade the project is missing.** While an entry of
+  `references/upgrades.md` still applies to the project, because the user declined it or
+  its "Verify" failed, leave the stamp as it is: raising it would hide the upgrade from
+  every later session.
+- **Never lower the stamp.** When it already holds a newer version than the installed
+  plugin, leave it as it is (the check above has already told the user).

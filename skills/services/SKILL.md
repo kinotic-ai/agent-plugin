@@ -11,7 +11,7 @@ description: >
 
 # Kinotic Services
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
 
 Every remote call in a Kinotic app — service to service, frontend to backend — goes
 over one STOMP-over-WebSocket connection through the RPC gateway, addressed by zone +
@@ -68,8 +68,8 @@ Outbound calls are the opposite — invoking a proxy or sending before `connect(
 are never queued.
 
 ```typescript
+import { appZone } from '@kinotic-ai/app-api'
 import { Kinotic } from '@kinotic-ai/core'
-import { appZone } from '@kinotic-ai/management-api'
 import config from '../../../../.config/kinotic.config'
 
 Kinotic.zonePrefix = appZone(config.organizationId, config.applicationId)

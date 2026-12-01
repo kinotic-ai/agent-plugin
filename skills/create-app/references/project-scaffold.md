@@ -17,7 +17,7 @@ report the difference to the user, and do not "fix" the clone to match this docu
 ├── .config/
 │   ├── kinotic.config.ts     # Kinotic project configuration (see below)
 │   ├── templates/microservice/  # starter microservice, copied into packages/microservices when needed
-│   ├── agent-plugin.json     # plugin version that last changed the project (written by the agent; see plugin-version.md)
+│   ├── agent-plugin.json     # plugin version the project was last brought up to (written by the agent; see plugin-version.md)
 │   └── c3/                   # generated schemas (written by `bun run generate`; committed)
 ├── .kinotic/                 # local incremental-generation cache (gitignored — never commit)
 ├── migrations/               # V<N>__<description>.sql files (absent until first used)
@@ -48,15 +48,15 @@ report the difference to the user, and do not "fix" the clone to match this docu
         "type-check": "bun run --filter '*' type-check"
     },
     "devDependencies": {
+        "@kinotic-ai/app-api": "catalog:",
         "@kinotic-ai/kinotic-cli": "<pinned version>",
-        "@kinotic-ai/management-api": "<pinned version>",
         "@types/bun": "<pinned version>",
         "bunup": "<pinned version>",
         "typescript": "<pinned version>"
     },
     "catalog": {
+        "@kinotic-ai/app-api": "<pinned version>",
         "@kinotic-ai/core": "<pinned version>",
-        "@kinotic-ai/management-api": "<pinned version>",
         "@kinotic-ai/persistence": "<pinned version>"
     },
     "workspaces": ["packages/*", "packages/microservices/*", "packages/ui/*"],
@@ -69,14 +69,15 @@ Kinotic SDK version is pinned once at the root. The versions are not written by 
 template — Kinotic OS injects the ones the server ships with when it renders the repo, so
 a fresh project always matches its server. Leave them as the template wrote them: never
 bump an `@kinotic-ai/*` version past the one the template wrote, and never edit the
-ranges by hand.
+ranges by hand. The one exception is a project upgrade (`references/upgrades.md`), whose
+entry names the versions to move to.
 
-The current SDK line is `@kinotic-ai/core` and `@kinotic-ai/persistence` on
-`5.0.0-beta.x`, `@kinotic-ai/management-api` on `5.0.0-beta.x`, and the CLI on `5.2.x`.
-After `bun install`, check what actually resolved (`bun pm ls | grep @kinotic-ai`);
-anything on the 4.x line, or any `@kinotic-ai/os-api` (the package was renamed to
-`@kinotic-ai/management-api`), means the pins are stale — report that to the user rather
-than working around it.
+The current SDK line is `@kinotic-ai/core`, `@kinotic-ai/app-api` and
+`@kinotic-ai/persistence` on `5.0.0-beta.x`, and the CLI on `5.2.x`. After `bun install`,
+check what actually resolved (`bun pm ls | grep @kinotic-ai`); anything on the 4.x line, or
+any `@kinotic-ai/os-api`, means the pins are stale — report that to the user rather than
+working around it. `@kinotic-ai/app-api` is what the project is built against:
+`KinoticProjectConfig`, `appZone`, and the sign-in client a UI uses come from it.
 
 The Kinotic CLI ships as a project dependency with a `generate` script wired in
 `package.json` — repository classes are generated with `bun run generate`, entirely
@@ -89,7 +90,7 @@ human-operator tool that the coding agent does not use.
 A TypeScript module default-exporting a `KinoticProjectConfig`:
 
 ```typescript
-import type { KinoticProjectConfig } from '@kinotic-ai/management-api'
+import type { KinoticProjectConfig } from '@kinotic-ai/app-api'
 
 const config: KinoticProjectConfig = {
   organizationId: "<organization id>",
