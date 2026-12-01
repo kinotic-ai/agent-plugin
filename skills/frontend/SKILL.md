@@ -53,10 +53,10 @@ the environment variables, then the browser session.
 Answer this before writing any connect code — it decides what the connect code passes, and
 it is the question the resolution ladder above does not settle on its own.
 
-**The env-var rung does not exist in a browser.** Core reads it as
-`typeof process !== 'undefined' ? process.env : undefined`, and bundlers do not provide
-`process` in browser builds (Vite exposes `import.meta.env` instead). So putting
-`KINOTIC_SERVER_HOST` in a `.env` does nothing for an SPA — the ladder skips straight
+**The environment-variable rung does not exist in a browser.** Core takes those variables
+from the Node or Bun process it runs in, and a page in a browser has no such process (Vite
+exposes the build's variables on `import.meta.env` instead). So setting
+`KINOTIC_SERVER_HOST` for a UI's build does nothing for an SPA — the ladder skips straight
 from an explicit `server` option to `window.location`, which for a published UI is its own
 site, not Kinotic. So the UI passes `server` explicitly.
 
@@ -311,13 +311,10 @@ cookie from any origin the CORS pattern admits.
 
 ## Recipe 2 — Machine identity, zero ceremony (environment credentials)
 
-The default credential resolver chain reads the environment, so a script or local
-process normally passes nothing:
-
-```bash
-KINOTIC_CLIENT_ID=YOUR_MACHINE_ID KINOTIC_CLIENT_SECRET=YOUR_CLIENT_SECRET \
-bun run src/main.ts
-```
+The default credential resolver chain takes a machine identity from two variables of the
+process it runs in, `KINOTIC_CLIENT_ID` (the machine's id) and `KINOTIC_CLIENT_SECRET` (its
+secret). The user sets both where the script runs; a script or local process then passes
+nothing:
 
 ```typescript
 import { Kinotic } from '@kinotic-ai/core'

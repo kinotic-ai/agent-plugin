@@ -86,7 +86,7 @@ A Kinotic project records the plugin version it has been brought up to in
 
 ```json
 {
-    "version": "0.7.11"
+    "version": "0.7.12"
 }
 ```
 
