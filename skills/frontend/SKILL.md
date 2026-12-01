@@ -95,7 +95,7 @@ the site's root as it is.
 
 The UI does not read the three itself. It hands `import.meta.env` to `serverFromEnv` of
 `@kinotic-ai/app-api` (Recipe 1), which returns the server to connect to, defaults the port to
-the scheme's, and throws when `VITE_KINOTIC_HOST` is unset. It needs no declaration of the
+the scheme's, and throws when `VITE_KINOTIC_HOST` is unset or `VITE_KINOTIC_PORT` is not a port. It needs no declaration of the
 variables in a `vite-env.d.ts`.
 
 Files under `assets/` carry Vite's content hash in their name and are cached for a year;
