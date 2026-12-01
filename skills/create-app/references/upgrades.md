@@ -20,8 +20,8 @@ from new ones, under the plugin version that change is released as. Newest first
 ## 0.7.12 — `ApplicationLogin` finds the server itself and takes its settings as options
 
 **Changes.** A UI no longer hands `ApplicationLogin` its server: `new ApplicationLogin()`
-reads the application's API host the deployment gave the build, with Vite, Next.js and
-Rsbuild alike, so a UI may be built with any of them. The tenant to sign in to, and what
+reads the application's API host the deployment gave the build, with Vite and Rsbuild
+alike, so a UI may be built with either. The tenant to sign in to, and what
 keeps the session alive, go in one options object, so a UI can choose a keep-alive mode. The
 project moves to the package versions that have this.
 

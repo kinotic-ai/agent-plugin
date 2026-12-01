@@ -3,7 +3,7 @@ name: frontend
 description: >
   How a frontend or Node client talks to a Kinotic application: how the UI resolves which
   server URL to connect to, how to verify a UI on its published site, Kinotic.connect, the KINOTIC_HOST build variables
-  the deployment sets and how a UI built with Vite, Rsbuild, Next.js, webpack or another build tool gets them, browser sign-in through the gateway's login routes and the session
+  the deployment sets and how a UI built with Vite, Rsbuild, webpack or another build tool gets them, browser sign-in through the gateway's login routes and the session
   cookie it establishes, how a script or another client outside a browser connects, OIDC login, sign-up pages and
   application users through ApplicationLogin of @kinotic-ai/app-api and Kinotic.session of
   @kinotic-ai/core, invoking published services and entity repositories from the UI, and
@@ -25,8 +25,11 @@ the only REST endpoints are platform auth and OAuth (`/api/auth/*`), MCP (`/mcp`
 live in `packages/ui` of the project scaffold and may use any framework that builds to
 static assets: React, Vue, Svelte or none. Build it with the framework and the build tool the
 user asks for; when they name no build tool, use Vite. Everything below holds for every
-framework, and "What each build tool needs" has the setup for Vite, Rsbuild, Next.js, webpack
-and any other. Docs:
+framework, and "What each build tool needs" has the setup for Vite, Rsbuild, webpack and any
+other. Next.js is not supported yet: a published site hosts a single-page application, and a
+Next.js export with more than one route shows its home page when another route is reloaded or
+opened from a link. When the user asks for Next.js, tell them so and offer React built with
+Vite or Rsbuild and a client-side router instead. Docs:
 <https://kinotic.ai/apps/security/authentication>.
 
 A UI under `packages/ui` **is** built and published by the deployment and served at its own
@@ -80,16 +83,15 @@ API domain, as three variables:
 | `KINOTIC_USE_SSL` | `true` or `false` | Whether to connect over TLS |
 
 A build tool exposes a variable to the page only under its own prefix, so the deployment sets
-each of the three under every one of these, and `new ApplicationLogin()` reads the ones its
-build tool exposed:
+each of the three under both of these, and `new ApplicationLogin()` reads the ones its build
+tool exposed:
 
 | Build tool | The three variables |
 |---|---|
 | Vite | `VITE_KINOTIC_HOST`, `VITE_KINOTIC_PORT`, `VITE_KINOTIC_USE_SSL` |
-| Next.js | `NEXT_PUBLIC_KINOTIC_HOST`, `NEXT_PUBLIC_KINOTIC_PORT`, `NEXT_PUBLIC_KINOTIC_USE_SSL` |
 | Rsbuild | `PUBLIC_KINOTIC_HOST`, `PUBLIC_KINOTIC_PORT`, `PUBLIC_KINOTIC_USE_SSL` |
 
-Publishing needs **no build configuration for the address** with any of the three: no `base`,
+Publishing needs **no build configuration for the address** with either of the two: no `base`,
 no `define`, no `env`, and no declaration of the variables. Any other build tool is told to
 hand the variables to the page, in its own configuration; "What each build tool needs" below
 has it for webpack and the rule for the rest. A UI that imports the domain package also has
@@ -99,7 +101,7 @@ root as it is.
 
 `ApplicationLogin` reads the variables when a call is made, defaults the port to the
 scheme's, and rejects the call when the build was handed no host or a port that is not one.
-So `bun run build` passes on a machine that has none of the variables. A Next.js or Rsbuild
+So `bun run build` passes on a machine that has none of the variables. An Rsbuild or webpack
 UI whose every call rejects with `The build was not handed the application's API host` on
 its published site was deployed by a Kinotic that sets only the `VITE_` names: tell the user
 their Kinotic needs updating, and never write the host into the UI to get past it.
@@ -119,7 +121,7 @@ commit's files.
 
 A build that leaves no `dist/index.html` **fails the deployment**, naming the UI — so a UI
 whose build writes elsewhere never publishes. Vite and Rsbuild write to `dist` on their own;
-Next.js and webpack are told to, as their sections below show.
+webpack is told to, as its section below shows.
 
 A package under `packages/ui` **without** a `build` script is treated as a library and is
 never published — that is how shared component packages live there.
@@ -155,13 +157,13 @@ Whatever builds the UI has five things to get right. The table says where each b
 does it on its own and where the UI's configuration does it; the sections after it have the
 configuration.
 
-| | Vite | Rsbuild | Next.js | webpack |
-|---|---|---|---|---|
-| The API address reaches the page | on its own | on its own | on its own | `EnvironmentPlugin` |
-| `@<project slug>/domain` resolves to its source | `resolve.alias` | `tsconfig.json` `paths` | `tsconfig.json` `paths` | `resolve.alias` |
-| Entity decorators are compiled | `kinoticDecorators()` plugin | on its own | on its own, with the default bundler | `ts-loader` |
-| The domain package's `./Todo.js` imports find `Todo.ts` | on its own | on its own | `fileExtensionForImports: ""` | `resolve.extensionAlias` |
-| The build writes `dist/index.html` | on its own | on its own | `output: 'export'`, `distDir: 'dist'` | `output.path`, `HtmlWebpackPlugin` |
+| | Vite | Rsbuild | webpack |
+|---|---|---|---|
+| The API address reaches the page | on its own | on its own | `EnvironmentPlugin` |
+| `@<project slug>/domain` resolves to its source | `resolve.alias` | `tsconfig.json` `paths` | `resolve.alias` |
+| Entity decorators are compiled | `kinoticDecorators()` plugin | on its own | `ts-loader` |
+| The domain package's `./Todo.js` imports find `Todo.ts` | on its own | on its own | `resolve.extensionAlias` |
+| The build writes `dist/index.html` | on its own | on its own | `output.path`, `HtmlWebpackPlugin` |
 
 The second, third and fourth rows matter only to a UI that imports the domain package
 (`@<project slug>/domain`, for its repositories or entity types). Such a UI needs two things
@@ -174,8 +176,8 @@ from its build tool, whichever it is:
 - **Compiled decorators**, when the UI uses an entity class as a value. The persistence
   decorators (`@Entity`, `@Id`, `@TenantId`, `@Query`, …) are standard TC39 decorators. No
   browser parses that syntax, so a bundle that still holds them fails to load and the page
-  stays blank. Rsbuild and Next.js compile them on their own; Vite 8 copies them into the
-  bundle unchanged and needs a plugin.
+  stays blank. Rsbuild compiles them on its own; Vite 8 copies them into the bundle unchanged
+  and needs a plugin.
 
 The decorators reach the bundle only when the UI uses an entity class as a value: `new Todo()`,
 `instanceof Todo`, or reading a static off the class. The template's domain package declares
@@ -238,46 +240,6 @@ Rsbuild compiles the decorators on its own and follows the `paths` of the UI's
 }
 ```
 
-### Next.js
-
-Use Next.js only when the user asks for it, and tell them this first: a published site
-answers every path with `index.html` (above), so an export with more than one route shows the
-home page when `/login` is reloaded or opened from a link, and when a provider's sign-in
-returns to `/login?error=<code>`. Links followed inside the page work. A UI with one route,
-or one built with Vite or Rsbuild and a client-side router, has no such limit.
-
-A Next.js UI is a static export, since a site is published as files:
-
-```ts
-// packages/ui/<name>/next.config.ts
-import type { NextConfig } from 'next'
-
-const config: NextConfig = {
-    // A site is published as static files, from the dist the deployment uploads
-    output: 'export',
-    distDir: 'dist'
-}
-export default config
-```
-
-- **The domain package's source:** the same `paths` entry as for Rsbuild, with
-  `"include": ["app", "next-env.d.ts"]`.
-- **Relative imports without a `.js` suffix.** Next.js does not resolve an import of
-  `./Todo.js` to `Todo.ts`, which is how the domain package's generated code imports. In
-  `.config/kinotic.config.ts` set `fileExtensionForImports: ""`, run `bun run generate`, and
-  take the suffix off the relative imports of the files the generator leaves to you
-  (`packages/domain/repositories/<Entity>Repository.ts`). The rest of the project builds the
-  same without the suffix. This lists the imports that still have it:
-
-  ```bash
-  grep -rnE "from '\.{1,2}/.*\.js'" packages/domain --include=*.ts --exclude-dir=node_modules
-  ```
-- **Client components.** A file that uses `Kinotic`, `appLogin` or a repository starts with
-  `'use client'` and makes its calls from an effect or an event handler: Next.js renders each
-  page once while the UI builds, where there is no browser and no session.
-- **The default bundler.** `next build` compiles the decorators; `next build --webpack` stops
-  at the first one with a syntax error.
-
 ### webpack
 
 webpack does none of the five on its own. For a UI at `packages/ui/<name>`, with `webpack`,
@@ -324,7 +286,7 @@ other build tool.
 Give the tool the same five things, in its own configuration:
 
 1. **The address.** The build's environment holds the three variables under each prefix
-   (`PUBLIC_KINOTIC_HOST`, `PUBLIC_KINOTIC_PORT`, `PUBLIC_KINOTIC_USE_SSL` among them).
+   (`VITE_KINOTIC_HOST` and `PUBLIC_KINOTIC_HOST`, and so for the port and for TLS).
    `ApplicationLogin` reads `process.env.PUBLIC_KINOTIC_HOST` and the other two by those exact
    expressions, so a tool that replaces them with their values across the whole bundle, its
    dependencies included, needs nothing else and the login stays `new ApplicationLogin()`.
@@ -349,8 +311,12 @@ Give the tool the same five things, in its own configuration:
    `packages/domain/index.ts`.
 3. **Compiled decorators:** a TypeScript 5 or newer compile step without
    `experimentalDecorators`, or the tool's own support for standard (2023) decorators.
-4. **`.js`-suffixed imports:** have the tool resolve `./Todo.js` to `Todo.ts`, or take the
-   suffix off as "Next.js" above says.
+4. **`.js`-suffixed imports:** have the tool resolve `./Todo.js` to `Todo.ts`, which is how
+   the domain package's generated code imports. Where it cannot, take the suffix off: set
+   `fileExtensionForImports: ""` in `.config/kinotic.config.ts`, run `bun run generate`, and
+   remove the suffix from the relative imports of the files the generator leaves to you
+   (`packages/domain/repositories/<Entity>Repository.ts`). The rest of the project builds the
+   same without it.
 5. **The output:** `dist/index.html`, with script addresses that start at `/`, and hashed
    file names for anything under `dist/assets/`.
 
