@@ -135,7 +135,9 @@ Consequences worth stating to a user:
   starts it again at once.
 - An artifact that disappears from a commit is marked **orphaned**, not deleted: its
   workload keeps running and its site keeps serving. One that comes back is adopted rather
-  than re-provisioned. Removing it for real is a console action.
+  than re-provisioned. Removing it for real is a console action. An orphaned microservice's
+  VM keeps the `allowedHosts` it started with, so a commit that drops the microservice and a
+  host together leaves that host reachable from it until the deployment is removed in the console.
 - **The build gate does not type-check microservice code.** The sync step generates from the
   entity sources and builds the UIs; a microservice is executed by Bun without type-checking.
   A type error may still run. Inspect the microservice deployment for runtime failures;

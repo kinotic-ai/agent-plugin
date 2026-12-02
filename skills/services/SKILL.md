@@ -210,6 +210,8 @@ const config: KinoticProjectConfig = {
   reaches nothing there.
 - Changing the list takes effect on the next push to the default branch: the
   microservice's VM is replaced by one started with the new list (`deploying` skill).
+  A microservice the same commit removes is orphaned rather than replaced, and its VM keeps
+  the old list; to revoke a host from it, remove its deployment in the console.
 
 A refused entry fails the deployment with a `failureMessage` that names the entry and why,
 such as `... covers 10.0.0.0/8, which is not on the public internet`. Fix the entry and
