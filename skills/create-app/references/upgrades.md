@@ -17,6 +17,75 @@ Each entry has the plugin version that introduced it, and:
 Add an entry in the same change as the skill change that makes existing projects differ
 from new ones, under the plugin version that change is released as. Newest first.
 
+## 0.7.12 — `ApplicationLogin` finds the server itself and takes its settings as options
+
+**Changes.** A UI no longer hands `ApplicationLogin` its server: `new ApplicationLogin()`
+reads the application's API host the deployment gave the build, with Vite and Rsbuild
+alike, so a UI may be built with either. The tenant to sign in to, and what
+keeps the session alive, go in one options object, so a UI can choose a keep-alive mode. The
+project moves to the package versions that have this.
+
+**Needs.** These versions or newer. Where the project's pin is older, set it to exactly the
+version here; where it is already newer, leave it.
+
+| Package | Version | Where it is pinned |
+|---|---|---|
+| `@kinotic-ai/app-api` | `5.0.0-beta.4` | root `package.json` `catalog` |
+| `@kinotic-ai/kinotic-cli` | `5.2.0-beta.51` | root `devDependencies` |
+
+Before changing anything, check that the registry has every version in the table, one
+`bun pm view <package>@<version> version` each
+(`bun pm view @kinotic-ai/app-api@5.0.0-beta.4 version`,
+`bun pm view @kinotic-ai/kinotic-cli@5.2.0-beta.51 version`). If any is missing, the upgrade
+cannot be applied yet: tell the user, and carry on as if they had declined it.
+
+**Detect.** Any of:
+
+- The root `package.json` `catalog` pins `@kinotic-ai/app-api` below `5.0.0-beta.4`.
+- The root `package.json` `devDependencies` pins `@kinotic-ai/kinotic-cli` below
+  `5.2.0-beta.51`. That CLI is the one built against `app-api` `5.0.0-beta.4`, so an older one
+  puts a second version of `app-api` in the lockfile.
+- A file imports `serverFromEnv` from `@kinotic-ai/app-api`.
+- A file calls `new ApplicationLogin(` with an argument that is not an options object: a
+  server, or a server and a tenant id.
+
+A project that does not name `@kinotic-ai/app-api` at all needs the 0.7.11 entry first.
+
+**Steps.**
+
+1. **Pins, in the root `package.json`.** Set the versions under "Needs".
+2. **Each `new ApplicationLogin(…)`.** A server that came from `serverFromEnv(import.meta.env)`
+   goes, since the login now reads it itself. A server the UI built by other means stays, as
+   an option, and so does a tenant id:
+
+   | The UI's code | Replace with |
+   |---|---|
+   | `new ApplicationLogin(serverFromEnv(import.meta.env))` | `new ApplicationLogin()` |
+   | `new ApplicationLogin(serverFromEnv(import.meta.env), tenantId)` | `new ApplicationLogin({ tenantId })` |
+   | `new ApplicationLogin(server)`, with a server the UI built by other means | `new ApplicationLogin({ server })` |
+   | `new ApplicationLogin(server, tenantId)`, with such a server | `new ApplicationLogin({ server, tenantId })` |
+
+3. **Each import of `serverFromEnv`.** Remove it; the package no longer exports it. A use of
+   `serverFromEnv(import.meta.env)` other than as the login's argument becomes the three
+   variables read where it stood. A port left out is the default port of the scheme, as it
+   was with `serverFromEnv`:
+
+   ```ts
+   {
+       host: import.meta.env.VITE_KINOTIC_HOST,
+       port: Number(import.meta.env.VITE_KINOTIC_PORT) || undefined,
+       useSSL: import.meta.env.VITE_KINOTIC_USE_SSL === 'true'
+   }
+   ```
+
+**Verify.**
+
+1. `bun install` passes, and `bun.lock` holds one version of each package:
+   `grep -oE '"@kinotic-ai/[a-z-]+@[0-9][^"]*"' bun.lock | sort -u` prints each package once.
+2. `bun run type-check` passes.
+3. In each UI's directory, `bun run build` passes.
+4. No file of the project outside `node_modules` names `serverFromEnv`.
+
 ## 0.7.11 — Sign-in, the session and the Vite plugin come from the packages
 
 **Changes.** The project stops carrying code that the Kinotic packages now export: a UI's
@@ -30,14 +99,16 @@ version here; where it is already newer, leave it.
 
 | Package | Version | Where it is pinned |
 |---|---|---|
-| `@kinotic-ai/app-api` | `5.0.0-beta.3` | root `package.json` `catalog` (new) |
+| `@kinotic-ai/app-api` | `5.0.0-beta.4` | root `package.json` `catalog` (new) |
 | `@kinotic-ai/core` | `5.0.0-beta.31` | root `catalog` |
 | `@kinotic-ai/persistence` | `5.0.0-beta.22` | root `catalog` |
-| `@kinotic-ai/kinotic-cli` | `5.2.0-beta.50` | root `devDependencies` |
+| `@kinotic-ai/kinotic-cli` | `5.2.0-beta.51` | root `devDependencies` |
 
-Before changing anything, check that the registry has them
-(`bun pm view @kinotic-ai/app-api@5.0.0-beta.3 version`). If it does not, the upgrade cannot
-be applied yet: tell the user, and carry on as if they had declined it.
+Before changing anything, check that the registry has every version in the table, one
+`bun pm view <package>@<version> version` each
+(`bun pm view @kinotic-ai/app-api@5.0.0-beta.4 version`,
+`bun pm view @kinotic-ai/kinotic-cli@5.2.0-beta.51 version`). If any is missing, the upgrade
+cannot be applied yet: tell the user, and carry on as if they had declined it.
 
 **Detect.** Any of:
 
@@ -84,7 +155,7 @@ be applied yet: tell the user, and carry on as if they had declined it.
    | The `LoginMethod` interface, `type: 'PASSWORD' \| 'OIDC'` | `LoginMethod` and `LoginMethodType` of `@kinotic-ai/app-api`; compare with `LoginMethodType.PASSWORD` and `LoginMethodType.OIDC` |
    | `startSignUp(email)`, read by `kind: 'emailed' \| 'link'` | `appLogin.startSignUp(email)`, read by `type`: `SignUpStartedType.EMAILED` or `SignUpStartedType.LINK` |
    | `completeSignUp(token, password, displayName)`, which sent the browser to `/login?created=1` itself when the connection failed | `appLogin.completeSignUp(…)`, which resolves `null` in that case: route to `/login?created=1` on `null`, and onward otherwise |
-   | A `tenantId` passed to these calls | `new ApplicationLogin(serverFromEnv(import.meta.env), tenantId)`, once |
+   | A `tenantId` passed to these calls | `new ApplicationLogin({ tenantId })`, once |
 
    Keep the UI's pages, routes and messages as they are; only the calls change. Remove the
    `VITE_KINOTIC_*` declarations from `src/vite-env.d.ts` only if no other file of the UI
