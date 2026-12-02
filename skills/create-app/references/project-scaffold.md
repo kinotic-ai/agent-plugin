@@ -208,8 +208,10 @@ Two things make it a publishable UI rather than a library:
 2. Its build writes **`dist/index.html`** — a build that leaves none fails the deployment,
    naming the UI.
 
-Any framework that builds to static assets works: React, Vue, Svelte or none, built with
-Vite, Rsbuild, webpack or another build tool. The publish uploads `dist` under the
+Any framework that builds a single-page application of static assets works: React, Vue,
+Svelte or none, built with Vite, Rsbuild, webpack or another build tool. Next.js is the
+exception, static exports included: a site answers every route with `index.html`, which an
+export with more than one route does not fit. The publish uploads `dist` under the
 site root as it is, and the deployment hands the build its application's API host as the
 variables `KINOTIC_HOST`, `KINOTIC_PORT` and `KINOTIC_USE_SSL`, under the prefixes `VITE_`
 and `PUBLIC_`: Vite and Rsbuild expose them to the page on their own, and any other build

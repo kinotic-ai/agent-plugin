@@ -300,7 +300,8 @@ Give the tool the same five things, in its own configuration:
    export const appLogin = new ApplicationLogin({
        server: {
            host: process.env.PUBLIC_KINOTIC_HOST!,
-           port: Number(process.env.PUBLIC_KINOTIC_PORT),
+           // without a port, the default port of the scheme
+           port: Number(process.env.PUBLIC_KINOTIC_PORT) || undefined,
            useSSL: process.env.PUBLIC_KINOTIC_USE_SSL === 'true'
        }
    })

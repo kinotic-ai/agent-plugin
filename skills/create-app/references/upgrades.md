@@ -33,13 +33,18 @@ version here; where it is already newer, leave it.
 | `@kinotic-ai/app-api` | `5.0.0-beta.4` | root `package.json` `catalog` |
 | `@kinotic-ai/kinotic-cli` | `5.2.0-beta.51` | root `devDependencies` |
 
-Before changing anything, check that the registry has them
-(`bun pm view @kinotic-ai/app-api@5.0.0-beta.4 version`). If it does not, the upgrade cannot
-be applied yet: tell the user, and carry on as if they had declined it.
+Before changing anything, check that the registry has every version in the table, one
+`bun pm view <package>@<version> version` each
+(`bun pm view @kinotic-ai/app-api@5.0.0-beta.4 version`,
+`bun pm view @kinotic-ai/kinotic-cli@5.2.0-beta.51 version`). If any is missing, the upgrade
+cannot be applied yet: tell the user, and carry on as if they had declined it.
 
 **Detect.** Any of:
 
 - The root `package.json` `catalog` pins `@kinotic-ai/app-api` below `5.0.0-beta.4`.
+- The root `package.json` `devDependencies` pins `@kinotic-ai/kinotic-cli` below
+  `5.2.0-beta.51`. That CLI is the one built against `app-api` `5.0.0-beta.4`, so an older one
+  puts a second version of `app-api` in the lockfile.
 - A file imports `serverFromEnv` from `@kinotic-ai/app-api`.
 - A file calls `new ApplicationLogin(` with an argument that is not an options object: a
   server, or a server and a tenant id.
@@ -49,19 +54,29 @@ A project that does not name `@kinotic-ai/app-api` at all needs the 0.7.11 entry
 **Steps.**
 
 1. **Pins, in the root `package.json`.** Set the versions under "Needs".
-2. **Each `new ApplicationLogin(…)`.** The server argument goes, and a tenant id becomes an
-   option:
+2. **Each `new ApplicationLogin(…)`.** A server that came from `serverFromEnv(import.meta.env)`
+   goes, since the login now reads it itself. A server the UI built by other means stays, as
+   an option, and so does a tenant id:
 
    | The UI's code | Replace with |
    |---|---|
    | `new ApplicationLogin(serverFromEnv(import.meta.env))` | `new ApplicationLogin()` |
    | `new ApplicationLogin(serverFromEnv(import.meta.env), tenantId)` | `new ApplicationLogin({ tenantId })` |
    | `new ApplicationLogin(server)`, with a server the UI built by other means | `new ApplicationLogin({ server })` |
+   | `new ApplicationLogin(server, tenantId)`, with such a server | `new ApplicationLogin({ server, tenantId })` |
 
 3. **Each import of `serverFromEnv`.** Remove it; the package no longer exports it. A use of
    `serverFromEnv(import.meta.env)` other than as the login's argument becomes the three
-   variables read where it stood:
-   `{ host: import.meta.env.VITE_KINOTIC_HOST, port: Number(import.meta.env.VITE_KINOTIC_PORT), useSSL: import.meta.env.VITE_KINOTIC_USE_SSL === 'true' }`.
+   variables read where it stood. A port left out is the default port of the scheme, as it
+   was with `serverFromEnv`:
+
+   ```ts
+   {
+       host: import.meta.env.VITE_KINOTIC_HOST,
+       port: Number(import.meta.env.VITE_KINOTIC_PORT) || undefined,
+       useSSL: import.meta.env.VITE_KINOTIC_USE_SSL === 'true'
+   }
+   ```
 
 **Verify.**
 
@@ -89,9 +104,11 @@ version here; where it is already newer, leave it.
 | `@kinotic-ai/persistence` | `5.0.0-beta.22` | root `catalog` |
 | `@kinotic-ai/kinotic-cli` | `5.2.0-beta.51` | root `devDependencies` |
 
-Before changing anything, check that the registry has them
-(`bun pm view @kinotic-ai/app-api@5.0.0-beta.4 version`). If it does not, the upgrade cannot
-be applied yet: tell the user, and carry on as if they had declined it.
+Before changing anything, check that the registry has every version in the table, one
+`bun pm view <package>@<version> version` each
+(`bun pm view @kinotic-ai/app-api@5.0.0-beta.4 version`,
+`bun pm view @kinotic-ai/kinotic-cli@5.2.0-beta.51 version`). If any is missing, the upgrade
+cannot be applied yet: tell the user, and carry on as if they had declined it.
 
 **Detect.** Any of:
 
