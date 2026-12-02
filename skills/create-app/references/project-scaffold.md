@@ -123,7 +123,8 @@ export default config
   `ServiceDefinitions.ts` module describing those services is written, and the fallback
   repository output for plain-string `entitiesPaths` entries). Setting `servicesPaths`
   without `generatedPath` fails generation; see the `services` skill for what the module
-  does.
+  does. `allowedHosts` lists the internet destinations the project's microservices may
+  call; see **Calling the internet from a microservice** in the `services` skill.
 
 ## Adding a microservice
 
