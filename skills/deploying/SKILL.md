@@ -93,17 +93,22 @@ steps:
    it builds every UI with `bun run build` and the three build variables; a build that
    writes no `dist/index.html` fails the step naming the UI. **This step is the build
    gate**: it fails when generation fails, when the server rejects an entity definition, a
-   named query or a migration, when a package is not named validly, or when a UI build
+   named query or a migration, when a package is not named validly, when `allowedHosts` holds an entry that is not a
+   public destination or more than 32 entries, or when a UI build
    fails. Only after it fully succeeds does it write the reload sentinel; the shared
    checkout and entity synchronization are not rolled back on failure. The VM is destroyed when its run ends,
    whatever the outcome; its log stays readable from the job run.
 3. **Resolve artifacts** — binds the artifacts the build VM reported into the run; the
    step's row on the job run page lists each microservice with its entry module and each UI.
+   Each microservice carries the project's `allowedHosts` from `.config/kinotic.config.ts`,
+   the destinations on the internet its VM may reach (`services` skill, **Calling the
+   internet from a microservice**).
 4. **Ensure runtime workloads** — every microservice of the commit ends with a VM serving
    it, one per microservice, with a machine identity of its own: a new microservice gets a
    VM on its first appearance, and a running one is kept, its supervisor restarting the
-   process onto the new commit. A VM whose entry module the commit moved, or whose run has
-   ended, is replaced by a fresh one. A microservice that cannot be left running is
+   process onto the new commit. A VM whose entry module the commit moved, whose
+   `allowedHosts` (`services` skill) the commit changed, or whose run has ended, is
+   replaced by a fresh one; the old VM is stopped first. A microservice that cannot be left running is
    recorded `FAILED` with the reason, the others still deploy, and the step fails naming it.
 5. **Publish UIs** — uploads every UI the build VM built to its site through a short-lived
    publish VM that holds one upload URL per site and no Kinotic credentials. A UI's first
@@ -147,7 +152,7 @@ deployed. The record keeps what the deployment should be beside what it is, unde
 {
   "id": "inventory-app-main",
   "nodeId": "node-1",
-  "artifacts": { "commitSha": "9f2c1ab…", "microservices": [{ "name": "main", "dir": "packages/microservices/main", "entry": "src/main.ts" }], "uis": [{ "name": "admin", "dir": "packages/ui/admin" }], "dependencyHash": "…" },
+  "artifacts": { "commitSha": "9f2c1ab…", "microservices": [{ "name": "main", "dir": "packages/microservices/main", "entry": "src/main.ts", "allowedHosts": ["api.stripe.com"] }], "uis": [{ "name": "admin", "dir": "packages/ui/admin" }], "dependencyHash": "…" },
   "sbomGenerated": true,
   "syncWorkloadId": "wl-…",
   "syncMachineIdentityId": "…",
@@ -188,7 +193,8 @@ Each microservice and each UI has a deployment record of its own, in the same `s
 
 - `Microservice Deployment Service Find All For Project` (`{"projectId": …}`) lists the
   project's microservices with `workloadId`, `machineIdentityId`, `entryPoint`,
-  `failureMessage` and `restartAt`. `state.observed.phase` is `DEPLOYED` (the VM runs the
+  `allowedHosts` (the hosts its running VM was started with), `failureMessage` and
+  `restartAt`. `state.observed.phase` is `DEPLOYED` (the VM runs the
   microservice at `observed.commitSha`), `FAILED` (`failureMessage` says why) or `ORPHANED`
   (the last commit dropped it; the VM keeps running). `state.conditions` carries
   `NODE_UNREACHABLE` while the platform cannot reach the node.
