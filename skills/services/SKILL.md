@@ -200,18 +200,19 @@ const config: KinoticProjectConfig = {
 - An entry is a hostname with a domain (`api.stripe.com`), or a public IPv4 address or
   CIDR. A hostname also covers its subdomains, so `stripe.com` admits `api.stripe.com`.
   List only the hosts the code calls, never a whole range "to be safe".
-- Write the bare host: no scheme, path or port (`api.stripe.com`, never
-  `https://api.stripe.com/v1`). Every port of the host is reachable.
+- Write the bare host, never a URL: no scheme, path or port. Every port of the host is
+  reachable.
 - Only public internet destinations are allowed. A deployment is refused when an entry is
-  a private or reserved range (`10.0.0.0/8`, `192.168.1.5`, `169.254.169.254`),
+  a private, link-local or other reserved range (`10.0.0.0/8`, `192.168.1.5`),
   `0.0.0.0/0`, a name that only resolves inside a network (`localhost`, `*.local`,
   `*.internal`), or anything else that is neither a hostname nor an IPv4 address. A
   project may list at most 32 entries. A hostname that resolves to a private address
   reaches nothing there.
 - Changing the list takes effect on the next push to the default branch: the
   microservice's VM is replaced by one started with the new list (`deploying` skill).
-  A microservice the same commit removes is orphaned rather than replaced, and its VM keeps
-  the old list; to revoke a host from it, remove its deployment in the console.
+  A microservice that is orphaned, by the same commit or an earlier one, is not replaced,
+  and its VM keeps the old list; to revoke a host from it, remove its deployment in the
+  console.
 
 A refused entry fails the deployment with a `failureMessage` that names the entry and why,
 such as `... covers 10.0.0.0/8, which is not on the public internet`. Fix the entry and
