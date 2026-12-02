@@ -133,11 +133,10 @@ Consequences worth stating to a user:
   wait that doubles with each failure since the last deployment, from thirty seconds to ten
   minutes (`restartAt` on the microservice's deployment says when). A new push or a restart
   starts it again at once.
-- An artifact that disappears from a commit is marked **orphaned**, not deleted: its
-  workload keeps running and its site keeps serving. One that comes back is adopted rather
-  than re-provisioned. Removing it for real is a console action. An orphaned microservice's
-  VM keeps the `allowedHosts` it started with, so a commit that drops the microservice and a
-  host together leaves that host reachable from it until the deployment is removed in the console.
+- An artifact that disappears from a commit is marked **orphaned**, not deleted: a
+  microservice's VM is stopped, and a UI's site keeps serving. One that comes back is adopted:
+  a microservice gets a fresh VM, and a UI is not re-provisioned. Removing the deployment for
+  real is a console action.
 - **The build gate does not type-check microservice code.** The sync step generates from the
   entity sources and builds the UIs; a microservice is executed by Bun without type-checking.
   A type error may still run. Inspect the microservice deployment for runtime failures;
@@ -198,7 +197,7 @@ Each microservice and each UI has a deployment record of its own, in the same `s
   `allowedHosts` (the hosts its running VM was started with), `failureMessage` and
   `restartAt`. `state.observed.phase` is `DEPLOYED` (the VM runs the
   microservice at `observed.commitSha`), `FAILED` (`failureMessage` says why) or `ORPHANED`
-  (the last commit dropped it; the VM keeps running). `state.conditions` carries
+  (the last commit dropped it; its VM is stopped). `state.conditions` carries
   `NODE_UNREACHABLE` while the platform cannot reach the node.
   `Microservice Deployment Service Restart` (`{"deploymentId": …}`) runs a microservice in a
   fresh VM from the current deployment.
