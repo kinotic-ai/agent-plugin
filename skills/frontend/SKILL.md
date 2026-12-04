@@ -620,6 +620,12 @@ Generated entity repositories (entities-and-persistence skill) also work in the
 browser after `Kinotic.use(PersistencePlugin)` — data access needs no bespoke backend
 endpoints.
 
+## Offering the Kinotic assistant
+
+When a project gets its first UI, or you change a UI's app shell, the `user-specific-experience`
+skill says how to ask the user whether they want the Kinotic assistant in the app, and how
+to add it when they do.
+
 ## Further reading
 
 - Authentication: <https://kinotic.ai/apps/security/authentication>
