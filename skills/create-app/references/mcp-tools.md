@@ -78,13 +78,23 @@ shape is in the tool's input schema). `Project Service Find All For Application`
 documented tools for the onboarding workflow, and never call a destructive tool unless
 the user explicitly asks for that exact operation:
 
-- `Application Service Delete By Id` is guarded server-side
-  (`Cannot delete an application with projects in it.`).
-- `Project Service Delete By Id` has no such guard, and deleting a project **cascades**:
-  its deployment's worker removes every one of its microservice deployments (stopping each
-  VM and deleting its machine identity) and UI deployments (taking each site down and
-  deleting its files), then stops the deployment's own workloads, removes the sync machine
-  identity and deletes the deployment, SBOM and vulnerability alert records.
+- `Application Service Delete By Id` deletes **everything kept for the application**, and
+  nothing guards it: every project (each as `Project Service Delete By Id` deletes one),
+  every user, API client and delegate of the application, its invitations, its sign-in
+  providers and its tenants. It runs as a job listed under **Jobs** in the portal and
+  answers when the job has finished. While the job runs, and after one that failed, the
+  application is closed: every call that would add to it fails with `is being deleted`,
+  and deleting it again is the only way on.
+- `Project Service Delete By Id` deletes **everything kept for the project**: its named
+  queries, its **entity definitions with all the data stored under them**, and its
+  migration history, and its deployment's worker removes every one of its microservice
+  deployments (stopping each VM and deleting its machine identity) and UI deployments
+  (taking each site down and deleting its files), then stops the deployment's own
+  workloads, removes the sync machine identity and deletes the deployment, SBOM and
+  vulnerability alert records. It runs as a job too, and closes the project the same way
+  (`is being deleted`). The project's repository is kept.
+
+Neither delete can be undone: the data is not recoverable.
 
 ## ApplicationService
 

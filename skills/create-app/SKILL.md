@@ -289,8 +289,9 @@ Handle the outcomes:
   `Project Service Retry Repo Initialization` with `{"projectId": "<project id>"}`.
   Never call it in any other status — it fails unless the project is awaiting a retry.
   If the retry also fails, report the error to the user and stop; do not delete or
-  recreate anything. Deleting a project cascades to its deployment, its microservices' VMs
-  and machine identities and its UIs' sites, so it is never a recovery step.
+  recreate anything. Deleting a project deletes its entity definitions with all their data
+  and its migration history, and cascades to its deployment, its microservices' VMs and
+  machine identities and its UIs' sites, so it is never a recovery step.
 
 Record `repoFullName` (`owner/repo`) from the result — the repo is named after the
 slugified project name, not the project id, so never derive it. If you are ever unsure
