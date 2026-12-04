@@ -372,4 +372,5 @@ are the source of truth.
 
 From here, hand off to the other kinotic skills: entity modeling and persistence →
 `entities-and-persistence`; business logic and APIs → `services`; UI and client
-connections → `frontend`; running, releasing, and diagnosing → `deploying`.
+connections → `frontend`; the Kinotic assistant inside the app → `user-specific-experience`;
+running, releasing, and diagnosing → `deploying`.
