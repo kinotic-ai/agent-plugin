@@ -235,9 +235,8 @@ answer:
   stay readable from the job run.
 
 Never try to "fix" a deployment by deleting and recreating the project — that deletes
-the project's entity definitions with all their data and its migration history, which
-cannot be recovered, along with its machine identities, deployment records, microservice
-VMs and UI sites.
+the project's entity data, which cannot be recovered, along with its machine identities,
+deployment records, microservice VMs and UI sites.
 
 ## SBOM and vulnerability alerts
 

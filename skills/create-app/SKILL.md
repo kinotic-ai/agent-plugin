@@ -200,10 +200,9 @@ either looks like "the server never appeared" after OAuth.
    a message that says the user is on the beta cloud. Do not retry or rename. Follow
    **Beta limits** below: tell the user, and offer to build in one of the organization's
    existing applications (`Application Service Find All` lists them) or to delete one it no
-   longer needs, which only the user decides. Before they decide, tell them what goes with
-   an application: every project with its entity data and deployment, every user and
-   tenant of the application, and that none of it can be recovered. Delete it only when
-   the user then asks for exactly that.
+   longer needs, which only the user decides. Before they decide, tell them that deleting
+   an application deletes everything in it, its projects, data and users included, and
+   cannot be undone.
 
 ### Beta limits
 
@@ -292,9 +291,9 @@ Handle the outcomes:
   `Project Service Retry Repo Initialization` with `{"projectId": "<project id>"}`.
   Never call it in any other status — it fails unless the project is awaiting a retry.
   If the retry also fails, report the error to the user and stop; do not delete or
-  recreate anything. Deleting a project deletes its entity definitions with all their data
-  and its migration history, and cascades to its deployment, its microservices' VMs and
-  machine identities and its UIs' sites, so it is never a recovery step.
+  recreate anything. Deleting a project deletes all of its entity data and cascades to its
+  deployment, its microservices' VMs and machine identities and its UIs' sites, so it is
+  never a recovery step.
 
 Record `repoFullName` (`owner/repo`) from the result — the repo is named after the
 slugified project name, not the project id, so never derive it. If you are ever unsure

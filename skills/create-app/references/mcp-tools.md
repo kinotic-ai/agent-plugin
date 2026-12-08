@@ -79,29 +79,20 @@ documented tools for the onboarding workflow, and never call a destructive tool 
 the user explicitly asks for that exact operation:
 
 - `Application Service Delete By Id` deletes **everything Kinotic keeps for the
-  application**, and nothing guards it: every project (each as
-  `Project Service Delete By Id` deletes one), every user, API client and delegate of the
-  application, its sign-in providers and its tenants, with all the rest.
-- `Project Service Delete By Id` deletes **everything Kinotic keeps for the project**: its
-  **entity definitions with all the data stored under them**, its named queries and its
-  migration history, with all the rest. Its deployment's worker removes every one of its
-  microservice deployments (stopping each VM and deleting its machine identity) and UI
-  deployments (taking each site down and deleting its files), then stops the deployment's
-  own workloads, removes the sync machine identity and deletes the deployment, SBOM and
-  vulnerability alert records.
+  application**, and nothing guards it: its projects, its users, API clients and
+  delegates, its sign-in providers and its tenants.
+- `Project Service Delete By Id` deletes **everything Kinotic keeps for the project**, its
+  **entity definitions with all the data stored under them** included. Its deployment's
+  worker removes every one of its microservice deployments (stopping each VM and deleting
+  its machine identity) and UI deployments (taking each site down and deleting its files),
+  then stops the deployment's own workloads, removes the sync machine identity and deletes
+  the deployment, SBOM and vulnerability alert records.
 
-Each delete runs as a job listed under **Jobs** in the portal, and the call answers when
-the job has finished, failing with the job's failure. Neither can be undone: the data is
-not recoverable. What stays is the project's repository and the run of the delete job
-itself.
-
-The job's first step closes what it deletes, and an application's job closes each of its
-projects with it. While the job runs, and after one that failed, a call that would add to
-the application or project or change it fails with `is being deleted`, creating a project,
-saving an entity definition and `Project Service Retry Repo Initialization` among them.
-Never retry such a call or work around it.
-Tell the user, and when the delete job failed, that deleting again continues it, which is
-the only way on.
+Neither delete can be undone; the project's repository is kept. Each runs as a job listed
+under **Jobs** in the portal, and the call answers when the job has finished. While it
+runs, and after one that failed, a call that would add to the application or project or
+change it fails with `is being deleted`. Never retry such a call or work around it: tell
+the user, and that deleting again continues a delete that failed.
 
 ## ApplicationService
 
@@ -308,8 +299,6 @@ Errors:
 - `"Project for id <projectId> does not exist"`
 - `"Project <projectId> is not awaiting initialization retry (status <status>)"` — the
   project is not in `INITIALIZATION_FAILED`; never call this tool speculatively.
-- `"Project <projectId> is being deleted"` — a delete job closed the project. Report it to
-  the user; never retry.
 - `"Project repoId must be set to reinitialize"` (likewise `repoFullName` /
   `repoDefaultBranch`; a `GITEA` host checks only the last two) — provisioning never got
   far enough for a retry. Report the incomplete repository binding to the user for
