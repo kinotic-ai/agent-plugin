@@ -79,8 +79,8 @@ documented tools for the onboarding workflow, and never call a destructive tool 
 the user explicitly asks for that exact operation:
 
 - `Application Service Delete By Id` deletes **everything Kinotic keeps for the
-  application**, and nothing guards it: its projects, its users, API clients and
-  delegates, its sign-in providers and its tenants.
+  application**, and nothing guards it: every project, as the next item describes, and
+  the application's users, machines, sign-in providers and tenants.
 - `Project Service Delete By Id` deletes **everything Kinotic keeps for the project**, its
   **entity definitions with all the data stored under them** included. Its deployment's
   worker removes every one of its microservice deployments (stopping each VM and deleting
@@ -275,9 +275,9 @@ Errors:
 - `"A repository named '<name>' already exists in the GitHub account '<owner>' …"` — the
   slugified project name is taken on the host by a repository that is not this project's
   (another application's project of the same name, or one left by an earlier failed
-  creation). Establish ownership and impact first. Leave another project's repository
-  intact and choose a distinct project name with the user; the name may differ from the
-  application name. Never delete a conflicting repository yourself.
+  creation or by a deleted project). Establish ownership and impact first. Leave another
+  project's repository intact and choose a distinct project name with the user; the name
+  may differ from the application name. Never delete a conflicting repository yourself.
 - `"Project for id <id> already exists"` — the id is taken by a project that did not match
   the lookup; report it to the user.
 

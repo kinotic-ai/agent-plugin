@@ -142,7 +142,7 @@ either looks like "the server never appeared" after OAuth.
    from the start: every service of an application goes in its one microservice. When the
    organization already has two applications (`Application Service Count`), offer to build
    in one of them (`Application Service Find All` lists them) instead of creating another;
-   deleting one deletes everything in it and is the user's decision alone.
+   deleting one is the user's decision alone.
 1. Ask the user for an application name and one-line description if not already known.
    Any human-readable name works — the server slugifies it into the application id. It
    is rejected when blank, all punctuation, slugifying to the platform-reserved id
@@ -200,9 +200,7 @@ either looks like "the server never appeared" after OAuth.
    a message that says the user is on the beta cloud. Do not retry or rename. Follow
    **Beta limits** below: tell the user, and offer to build in one of the organization's
    existing applications (`Application Service Find All` lists them) or to delete one it no
-   longer needs, which only the user decides. Before they decide, tell them that deleting
-   an application deletes everything in it, its projects, data and users included, and
-   cannot be undone.
+   longer needs, which only the user decides.
 
 ### Beta limits
 
@@ -218,6 +216,10 @@ will let them scale well beyond these limits when Kinotic Cloud launches. Then o
 message names (build in an existing application, or put the new services in the
 application's existing microservice). Never try to get around a limit, for example by
 creating another organization or splitting a microservice across projects.
+
+Deleting an application to make room is the user's decision alone. Before they make it,
+tell them that it deletes everything in the application, its projects, data and users
+included, and cannot be undone.
 
 ## Step 2 — Create the Project (provisions the Git repository)
 
@@ -280,11 +282,12 @@ Handle the outcomes:
   as a different user than the owner/admin of the target account — retry signed in as
   the right GitHub user); *already linked to installation N* (Unlink first).
 - **Error that a repository named `<name>` already exists** — the slugified project name is
-  taken on the host, by another application's project or by a repository an earlier failed
-  creation left behind. Establish its ownership and use before suggesting any rename or
-  deletion. If another project uses it, leave it intact and choose a distinct project name
-  with the user (the project name may differ from the application name), keeping this
-  application's project id. Never delete the conflicting repository yourself.
+  taken on the host, by another application's project or by a repository that an earlier
+  failed creation or a deleted project left behind. Establish its ownership and use before
+  suggesting any rename or deletion. If another project uses it, leave it intact and
+  choose a distinct project name with the user (the project name may differ from the
+  application name), keeping this application's project id. Never delete the conflicting
+  repository yourself.
 - **Result with `repoConnectionStatus: "CONNECTED"`** — proceed to Step 3.
 - **Result with `repoConnectionStatus: "INITIALIZATION_FAILED"`** — the repository was
   created but the baseline commit failed. Call the tool titled
