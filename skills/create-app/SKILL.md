@@ -142,7 +142,7 @@ either looks like "the server never appeared" after OAuth.
    from the start: every service of an application goes in its one microservice. When the
    organization already has two applications (`Application Service Count`), offer to build
    in one of them (`Application Service Find All` lists them) instead of creating another;
-   deleting one is the user's decision alone.
+   deleting one deletes everything in it and is the user's decision alone.
 1. Ask the user for an application name and one-line description if not already known.
    Any human-readable name works — the server slugifies it into the application id. It
    is rejected when blank, all punctuation, slugifying to the platform-reserved id
@@ -200,7 +200,11 @@ either looks like "the server never appeared" after OAuth.
    a message that says the user is on the beta cloud. Do not retry or rename. Follow
    **Beta limits** below: tell the user, and offer to build in one of the organization's
    existing applications (`Application Service Find All` lists them) or to delete one it no
-   longer needs, which only the user decides.
+   longer needs, which only the user decides. Before they decide, tell them what goes with
+   an application: every project with its entity data and deployment, every user and
+   tenant of the application, and that none of it can be recovered
+   (`references/mcp-tools.md` lists it all). Delete it only when the user then asks for
+   exactly that.
 
 ### Beta limits
 

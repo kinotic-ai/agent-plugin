@@ -79,22 +79,36 @@ documented tools for the onboarding workflow, and never call a destructive tool 
 the user explicitly asks for that exact operation:
 
 - `Application Service Delete By Id` deletes **everything kept for the application**, and
-  nothing guards it: every project (each as `Project Service Delete By Id` deletes one),
-  every user, API client and delegate of the application, its invitations, its sign-in
-  providers and its tenants. It runs as a job listed under **Jobs** in the portal and
-  answers when the job has finished. While the job runs, and after one that failed, the
-  application is closed: every call that would add to it fails with `is being deleted`,
-  and deleting it again is the only way on.
+  nothing guards it:
+  - every project, each as `Project Service Delete By Id` deletes one
+  - every user, API client and delegate of the application, with their refresh tokens
+  - its invitations, pending sign-ups and invitation email template
+  - its sign-in providers and its tenants
+  - what the User Specific Experience keeps for its users: their conversations, views and
+    preferences
+  - its service directory entries, the records and logs of its workloads that have ended,
+    and its earlier job runs
 - `Project Service Delete By Id` deletes **everything kept for the project**: its named
-  queries, its **entity definitions with all the data stored under them**, and its
-  migration history, and its deployment's worker removes every one of its microservice
-  deployments (stopping each VM and deleting its machine identity) and UI deployments
-  (taking each site down and deleting its files), then stops the deployment's own
-  workloads, removes the sync machine identity and deletes the deployment, SBOM and
-  vulnerability alert records. It runs as a job too, and closes the project the same way
-  (`is being deleted`). The project's repository is kept.
+  queries, its **entity definitions with all the data stored under them**, its migration
+  history, its service directory entries and its earlier job runs. Its deployment's worker
+  removes every one of its microservice deployments (stopping each VM and deleting its
+  machine identity) and UI deployments (taking each site down and deleting its files),
+  then stops the deployment's own workloads, removes the sync machine identity and deletes
+  the deployment, SBOM and vulnerability alert records and the workloads' records and logs.
 
-Neither delete can be undone: the data is not recoverable.
+Each delete runs as a job listed under **Jobs** in the portal, and the call answers when
+the job has finished, failing with the job's failure. Neither can be undone: the data is
+not recoverable. What stays is the project's repository and the run of the delete job
+itself.
+
+The job's first step closes what it deletes, and an application's job closes each of its
+projects with it. While the job runs, and after one that failed, a call that would add to
+the application or project or change it fails with `is being deleted`: creating a project,
+adding a user or a tenant, saving a sign-in provider, saving or publishing an entity
+definition, saving named queries, running migrations, and
+`Project Service Retry Repo Initialization`. Never retry such a call or work around it.
+Tell the user, and when the delete job failed, that deleting again continues it, which is
+the only way on.
 
 ## ApplicationService
 
@@ -301,6 +315,8 @@ Errors:
 - `"Project for id <projectId> does not exist"`
 - `"Project <projectId> is not awaiting initialization retry (status <status>)"` — the
   project is not in `INITIALIZATION_FAILED`; never call this tool speculatively.
+- `"Project <projectId> is being deleted"` — a delete job closed the project. Report it to
+  the user; never retry.
 - `"Project repoId must be set to reinitialize"` (likewise `repoFullName` /
   `repoDefaultBranch`; a `GITEA` host checks only the last two) — provisioning never got
   far enough for a retry. Report the incomplete repository binding to the user for
