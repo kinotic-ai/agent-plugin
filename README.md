@@ -131,6 +131,7 @@ and push with a token Kinotic issues on either.
 | `entities-and-persistence` skill | Entity classes and decorators, `bun run generate`, repository API, named queries, migrations, multi-tenancy |
 | `services` skill | Publishing services with `@Publish`, zones and addressing, the organization scope a service host needs, service proxies, streaming |
 | `frontend` skill | How the UI resolves the server URL, the UI build contract every published UI must honor, connecting browser and Node clients, authentication recipes, application users and OIDC, calling services from the UI |
+| `user-specific-experience` skill | Offering the Kinotic assistant in an app: asking the app builder whether they want it, turning it on for the application, and adding the `kinotic-use` element (the "Ask Kinotic" button and its chat drawer) where the builder wants it |
 | `deploying` skill | Project SBOMs and informational vulnerability alerts; push-to-deploy: what the platform actually runs, the deployment job, checking status with `Project Service Find Deployment`, diagnosing failures, machine identities, what can be run locally |
 | `new-app` command | Deterministic entry point that runs the create-app workflow: `/kinotic:new-app` in Claude Code, `/new-app` in Grok Build; Codex offers `create-app` as the plugin's setup skill |
 
