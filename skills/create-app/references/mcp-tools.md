@@ -78,23 +78,17 @@ shape is in the tool's input schema). `Project Service Find All For Application`
 documented tools for the onboarding workflow, and never call a destructive tool unless
 the user explicitly asks for that exact operation:
 
-- `Application Service Delete By Id` deletes **everything kept for the application**, and
-  nothing guards it:
-  - every project, each as `Project Service Delete By Id` deletes one
-  - every user, API client and delegate of the application, with their refresh tokens
-  - its invitations, pending sign-ups and invitation email template
-  - its sign-in providers and its tenants
-  - what the User Specific Experience keeps for its users: their conversations, views and
-    preferences
-  - its service directory entries, the records and logs of its workloads that have ended,
-    and its earlier job runs
-- `Project Service Delete By Id` deletes **everything kept for the project**: its named
-  queries, its **entity definitions with all the data stored under them**, its migration
-  history, its service directory entries and its earlier job runs. Its deployment's worker
-  removes every one of its microservice deployments (stopping each VM and deleting its
-  machine identity) and UI deployments (taking each site down and deleting its files),
-  then stops the deployment's own workloads, removes the sync machine identity and deletes
-  the deployment, SBOM and vulnerability alert records and the workloads' records and logs.
+- `Application Service Delete By Id` deletes **everything Kinotic keeps for the
+  application**, and nothing guards it: every project (each as
+  `Project Service Delete By Id` deletes one), every user, API client and delegate of the
+  application, its sign-in providers and its tenants, with all the rest.
+- `Project Service Delete By Id` deletes **everything Kinotic keeps for the project**: its
+  **entity definitions with all the data stored under them**, its named queries and its
+  migration history, with all the rest. Its deployment's worker removes every one of its
+  microservice deployments (stopping each VM and deleting its machine identity) and UI
+  deployments (taking each site down and deleting its files), then stops the deployment's
+  own workloads, removes the sync machine identity and deletes the deployment, SBOM and
+  vulnerability alert records.
 
 Each delete runs as a job listed under **Jobs** in the portal, and the call answers when
 the job has finished, failing with the job's failure. Neither can be undone: the data is
@@ -103,10 +97,9 @@ itself.
 
 The job's first step closes what it deletes, and an application's job closes each of its
 projects with it. While the job runs, and after one that failed, a call that would add to
-the application or project or change it fails with `is being deleted`: creating a project,
-adding a user or a tenant, saving a sign-in provider, saving or publishing an entity
-definition, saving named queries, running migrations, and
-`Project Service Retry Repo Initialization`. Never retry such a call or work around it.
+the application or project or change it fails with `is being deleted`, creating a project,
+saving an entity definition and `Project Service Retry Repo Initialization` among them.
+Never retry such a call or work around it.
 Tell the user, and when the delete job failed, that deleting again continues it, which is
 the only way on.
 

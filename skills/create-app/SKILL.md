@@ -202,9 +202,8 @@ either looks like "the server never appeared" after OAuth.
    existing applications (`Application Service Find All` lists them) or to delete one it no
    longer needs, which only the user decides. Before they decide, tell them what goes with
    an application: every project with its entity data and deployment, every user and
-   tenant of the application, and that none of it can be recovered
-   (`references/mcp-tools.md` lists it all). Delete it only when the user then asks for
-   exactly that.
+   tenant of the application, and that none of it can be recovered. Delete it only when
+   the user then asks for exactly that.
 
 ### Beta limits
 
