@@ -234,9 +234,9 @@ answer:
 - The build VM of a failed sync is destroyed like any other, but its workload record and log
   stay readable from the job run.
 
-Never try to "fix" a deployment by deleting and recreating the project — that removes
-the project's machine identities, deployment records, microservice VMs and UI sites along
-with it.
+Never try to "fix" a deployment by deleting and recreating the project — that deletes
+the project's entity data, which cannot be recovered, along with its machine identities,
+deployment records, microservice VMs and UI sites.
 
 ## SBOM and vulnerability alerts
 

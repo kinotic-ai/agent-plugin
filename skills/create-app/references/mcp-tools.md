@@ -78,13 +78,21 @@ shape is in the tool's input schema). `Project Service Find All For Application`
 documented tools for the onboarding workflow, and never call a destructive tool unless
 the user explicitly asks for that exact operation:
 
-- `Application Service Delete By Id` is guarded server-side
-  (`Cannot delete an application with projects in it.`).
-- `Project Service Delete By Id` has no such guard, and deleting a project **cascades**:
-  its deployment's worker removes every one of its microservice deployments (stopping each
-  VM and deleting its machine identity) and UI deployments (taking each site down and
-  deleting its files), then stops the deployment's own workloads, removes the sync machine
-  identity and deletes the deployment, SBOM and vulnerability alert records.
+- `Application Service Delete By Id` deletes **everything Kinotic keeps for the
+  application**, and nothing guards it: every project, as the next item describes, and
+  the application's users, machines, sign-in providers and tenants.
+- `Project Service Delete By Id` deletes **everything Kinotic keeps for the project**, its
+  **entity definitions with all the data stored under them** included. Its deployment's
+  worker removes every one of its microservice deployments (stopping each VM and deleting
+  its machine identity) and UI deployments (taking each site down and deleting its files),
+  then stops the deployment's own workloads, removes the sync machine identity and deletes
+  the deployment, SBOM and vulnerability alert records.
+
+Neither delete can be undone; the project's repository is kept. Each runs as a job listed
+under **Jobs** in the portal, and the call answers when the job has finished. While it
+runs, and after one that failed, a call that would add to the application or project or
+change it fails with `is being deleted`. Never retry such a call or work around it: tell
+the user, and that deleting again continues a delete that failed.
 
 ## ApplicationService
 
@@ -267,9 +275,9 @@ Errors:
 - `"A repository named '<name>' already exists in the GitHub account '<owner>' …"` — the
   slugified project name is taken on the host by a repository that is not this project's
   (another application's project of the same name, or one left by an earlier failed
-  creation). Establish ownership and impact first. Leave another project's repository
-  intact and choose a distinct project name with the user; the name may differ from the
-  application name. Never delete a conflicting repository yourself.
+  creation or by a deleted project). Establish ownership and impact first. Leave another
+  project's repository intact and choose a distinct project name with the user; the name
+  may differ from the application name. Never delete a conflicting repository yourself.
 - `"Project for id <id> already exists"` — the id is taken by a project that did not match
   the lookup; report it to the user.
 

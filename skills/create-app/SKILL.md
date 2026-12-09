@@ -217,6 +217,10 @@ message names (build in an existing application, or put the new services in the
 application's existing microservice). Never try to get around a limit, for example by
 creating another organization or splitting a microservice across projects.
 
+Deleting an application to make room is the user's decision alone. Before they make it,
+tell them that it deletes everything in the application, its projects, data and users
+included, and cannot be undone.
+
 ## Step 2 — Create the Project (provisions the Git repository)
 
 First call the tool titled `Project Service Get Repository Host` (no arguments). Its
@@ -278,19 +282,21 @@ Handle the outcomes:
   as a different user than the owner/admin of the target account — retry signed in as
   the right GitHub user); *already linked to installation N* (Unlink first).
 - **Error that a repository named `<name>` already exists** — the slugified project name is
-  taken on the host, by another application's project or by a repository an earlier failed
-  creation left behind. Establish its ownership and use before suggesting any rename or
-  deletion. If another project uses it, leave it intact and choose a distinct project name
-  with the user (the project name may differ from the application name), keeping this
-  application's project id. Never delete the conflicting repository yourself.
+  taken on the host, by another application's project or by a repository that an earlier
+  failed creation or a deleted project left behind. Establish its ownership and use before
+  suggesting any rename or deletion. If another project uses it, leave it intact and
+  choose a distinct project name with the user (the project name may differ from the
+  application name), keeping this application's project id. Never delete the conflicting
+  repository yourself.
 - **Result with `repoConnectionStatus: "CONNECTED"`** — proceed to Step 3.
 - **Result with `repoConnectionStatus: "INITIALIZATION_FAILED"`** — the repository was
   created but the baseline commit failed. Call the tool titled
   `Project Service Retry Repo Initialization` with `{"projectId": "<project id>"}`.
   Never call it in any other status — it fails unless the project is awaiting a retry.
   If the retry also fails, report the error to the user and stop; do not delete or
-  recreate anything. Deleting a project cascades to its deployment, its microservices' VMs
-  and machine identities and its UIs' sites, so it is never a recovery step.
+  recreate anything. Deleting a project deletes all of its entity data and cascades to its
+  deployment, its microservices' VMs and machine identities and its UIs' sites, so it is
+  never a recovery step.
 
 Record `repoFullName` (`owner/repo`) from the result — the repo is named after the
 slugified project name, not the project id, so never derive it. If you are ever unsure
