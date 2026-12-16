@@ -217,7 +217,10 @@ Each microservice and each UI has a deployment record of its own, in the same `s
 the build gate: generation failed, the server rejected an entity change, or a UI build
 failed. Reproduce it locally first — `bun install && bun run generate` runs the same
 generation the sync step does, and `bun run type-check` catches what the sync step does not
-— then fix and push again. For a `RUNNING` project whose service does not answer, inspect
+— then fix and push again. A sync also fails when `.config/kinotic.config.ts` names an
+`organizationId`, `applicationId` or `projectId` other than the project's: before anything
+else on a failed sync, compare the three with what `Project Service Find By Id` returns for
+the project being deployed, set any that differ to the project's, and push again. For a `RUNNING` project whose service does not answer, inspect
 `Microservice Deployment Service Find All For Project` first. A runtime failure is reported
 there with its `failureMessage`; a missing runtime failure still leaves connection,
 authentication and service addressing to check.
