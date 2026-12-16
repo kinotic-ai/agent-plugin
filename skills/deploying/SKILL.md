@@ -216,6 +216,11 @@ Each microservice and each UI has a deployment record of its own, in the same `s
 Work out the cause yourself before asking the user anything: every message, step and log
 the portal's Deployment and Jobs pages show is reachable through MCP.
 
+A sync fails when `.config/kinotic.config.ts` names an `organizationId`, `applicationId` or
+`projectId` other than the project's. Before anything else on a failed sync, compare the
+three with what `Project Service Find By Id` returns for the project being deployed, set any
+that differ to the project's, and push again.
+
 1. **Read the message.** `Project Service Find Deployment` gives `failureMessage`. It names
    the step and the VM that failed, for example `Sync workload wl-… ended STOPPED with exit
    code 1`, followed by the reason when the build VM reported one. A beta limit or an
