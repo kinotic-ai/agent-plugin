@@ -213,26 +213,41 @@ Each microservice and each UI has a deployment record of its own, in the same `s
 
 ## When a deployment fails
 
-`failureMessage` is the failure reason recorded from the job. The most common cause is
-the build gate: generation failed, the server rejected an entity change, or a UI build
-failed. Reproduce it locally first — `bun install && bun run generate` runs the same
-generation the sync step does, and `bun run type-check` catches what the sync step does not
-— then fix and push again. For a `RUNNING` project whose service does not answer, inspect
-`Microservice Deployment Service Find All For Project` first. A runtime failure is reported
-there with its `failureMessage`; a missing runtime failure still leaves connection,
-authentication and service addressing to check.
+Work out the cause yourself before asking the user anything: every message, step and log
+the portal's Deployment and Jobs pages show is reachable through MCP.
 
-Deployment logs are **not** reachable through MCP: `LogService` streams workload logs but
-is not exposed as a tool. Send the user to the portal for anything the messages do not
-answer:
+1. **Read the message.** `Project Service Find Deployment` gives `failureMessage`. It names
+   the step and the VM that failed, for example `Sync workload wl-… ended STOPPED with exit
+   code 1`, followed by the reason when the build VM reported one. A beta limit or an
+   artifact the server refused is named in the message itself.
+2. **Find the step that failed.** `Job Monitoring Service Find Tasks` with
+   `{"jobRunId": "<lastJobRunId>", "pageable": …}` lists the run's steps (`TaskRecord`s) with
+   their `status` and `error`. A step that ran a VM (sync, UI publish, SBOM) names it in
+   `view.data.workloadId`.
+3. **Read that VM's log.** `Log Service Find Workload Log` with
+   `{"workloadId": "<id>", "before": null, "limit": 200}` returns plain lines, oldest first:
+   each has `timestamp`, `stream` (`STDOUT`, `STDERR` or null) and `text`. The first page holds
+   the end of the run, where the error usually is. To read further back, pass the page's
+   `before` until it comes back null. The sync VM's `syncWorkloadId` on the deployment record
+   is the same id as the sync step's.
+4. **A microservice that fails at runtime.** `Microservice Deployment Service Find All For
+   Project` gives each microservice's `failureMessage` and `workloadId`; read that workload's
+   log. The VMs it ran before are the entries of `Microservice Deployment Service Find
+   History` whose `type` is `WORKLOAD`, and each entry's `id` is that workload's id.
+5. **An earlier run.** `Job Monitoring Service Find Job Runs` with
+   `{"filter": {"projectId": "<id>"}, "pageable": …}` lists the project's runs, each with its
+   `status` and `error`, and `Job Monitoring Service Find Job Run` reads one.
 
-- **Project → Deployment page** (`/application/<applicationId>/project/<projectId>/deployment`)
-  — status, live commit, the latest deployment run's steps live, each microservice with its
-  log, restart and removal, each UI with its site, and the project's machine identities.
-- **Jobs page** (`/jobs`, then the run) — the same job among all organization jobs; a step
-  opens into its VM's log.
-- The build VM of a failed sync is destroyed like any other, but its workload record and log
-  stay readable from the job run.
+A build VM is destroyed when its run ends, but its log stays readable for 30 days. After that
+the run keeps its message and steps, and `Log Service Find Workload Log` fails for its VM.
+
+The most common cause is the build gate: generation failed, the server rejected an entity
+change, or a UI build failed. Once the log shows the error, reproduce it locally:
+`bun install && bun run generate` runs the same generation the sync step does, and
+`bun run type-check` catches what the sync step does not. Then fix it and push again. For a
+`RUNNING` project whose service does not answer, check
+`Microservice Deployment Service Find All For Project` first. A missing runtime failure still
+leaves connection, authentication and service addressing to check.
 
 Never try to "fix" a deployment by deleting and recreating the project — that deletes
 the project's entity data, which cannot be recovered, along with its machine identities,

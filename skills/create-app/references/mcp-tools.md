@@ -47,12 +47,14 @@ These services carry a type-level `@McpTool`, so **every** function on them is a
 | `Vulnerability Alert Service` | The organization's project vulnerability alerts: project findings, paged inbox, unacknowledged count and acknowledgement |
 | `Owned Password Configuration Service` | The organization's email-and-password sign-in configurations (`… Find All`, `… Save`, `… Delete By Id`) |
 
-Two more services expose a subset of their functions:
+Four more services expose a subset of their functions:
 
 | Title | Purpose |
 |---|---|
 | `Microservice Deployment Service Find All For Project` / `… Find History` / `… Restart` | A project's microservice deployments, their history, and a restart in a fresh VM |
 | `Ui Deployment Service Find All For Project` / `… Find All For Application` / `… Find History` | A project's or an application's UI deployments and their history |
+| `Job Monitoring Service Find Job Runs` / `… Find Job Run` / `… Find Tasks` | The organization's job runs, such as a project's deployment runs, and the steps of a run |
+| `Log Service Find Workload Log` | One workload's log for its run, as plain lines |
 
 Removing a microservice or UI deployment is not a tool: it stays with the console. The
 `deploying` skill documents what these return.
@@ -394,6 +396,58 @@ Arguments:
 ```json
 { "repoFullName": "acme-gh-org/inventory-app" }
 ```
+
+## JobMonitoringService and LogService
+
+A deployment is a job run; these tools read it the way the portal's Jobs page does. The
+`deploying` skill's "When a deployment fails" puts them in order.
+
+### `Job Monitoring Service Find Tasks`
+
+Read-only. `{"jobRunId": "<lastJobRunId>", "pageable": …}` (the `pageable` shape is in the
+tool's input schema) returns a page of the run's steps (`TaskRecord`), each with
+`taskPath`, `description`, `status` (`PENDING`, `RUNNING`, `COMPLETED` or `FAILED`),
+`error` when it failed, `started`, and `view`, what the step showed. A step that ran a VM
+shows it as:
+
+```json
+{ "kind": "workloadLog", "data": { "workloadId": "wl-…" } }
+```
+
+The SBOM step's `kind` is `sbomGeneration`, with `workloadId` and `generated`. Fails when
+the run does not exist or belongs to another organization.
+
+`Job Monitoring Service Find Job Runs` with `{"filter": {"projectId": …}, "pageable": …}`
+lists runs (`JobRun`: `id`, `name`, `status`, `error`, `started`, `finished`), and
+`… Find Job Run` with `{"jobRunId": …}` reads one.
+
+### `Log Service Find Workload Log`
+
+Read-only. Reads one workload's log for the run it made.
+
+Arguments: `limit` is 1 to 500, and `before` is null for the first page.
+
+```json
+{ "workloadId": "wl-…", "before": null, "limit": 200 }
+```
+
+Result (WorkloadLogPage):
+
+```json
+{
+  "lines": [
+    { "timestamp": "2026-07-29T00:00:01.123Z", "stream": "STDERR", "text": "error TS2322: …" }
+  ],
+  "before": "1785283201123"
+}
+```
+
+The lines come oldest first, and the first page holds the run's last lines. `stream` is
+`STDOUT`, `STDERR` or null when the node does not record it. `text` has no terminal styling
+and is cut to 2,000 characters. Pass `before` back to read the lines before the page; it is
+null once the page reaches the start of the run. A workload's log is kept for 30 days after
+its run ended. Fails with `Access denied` for a workload of another organization, or for one
+that does not exist or is no longer kept.
 
 ## ProjectRepoCredentialService
 
