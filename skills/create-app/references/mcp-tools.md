@@ -438,7 +438,7 @@ Result (WorkloadLogPage):
   "lines": [
     { "timestamp": "2026-07-29T00:00:01.123Z", "stream": "STDERR", "text": "error TS2322: …" }
   ],
-  "before": "1785283201123"
+  "before": "1785283201123456789"
 }
 ```
 
