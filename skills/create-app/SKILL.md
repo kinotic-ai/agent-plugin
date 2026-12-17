@@ -235,21 +235,23 @@ whenever the user asks for one.
    sign them in. Tell the user that instead of asking. Okta, and Microsoft with the user's
    own registration, are Kinotic Enterprise Features. On a local Kinotic the managed list is
    usually empty; suggest email and password there.
-3. **Set up each one the user picked** that step 1 did not find. `createUserOnSignIn` is
-   the sign-up answer, and always `false` under `TENANT_ADMINISTRATORS`:
-   - **Email and password** — `Owned Password Configuration Service Save` with
-     `{"configuration": {"applicationId": "<id>", "enabled": true, "createUserOnSignIn": <sign-up>}}`.
-   - **A managed provider** — `Owned Oidc Configuration Service Save` with
-     `{"configuration": {"type": "APPLICATION", "applicationId": "<id>", "name": "Google", "provider": "google", "clientRegistrationType": "MANAGED", "enabled": true, "createUserOnSignIn": <sign-up>}, "clientSecret": null}`,
-     the `name` being what the login's button shows and `provider` a kind step 1 listed.
+3. **Set up each one the user picked** that step 1 did not find. `signUp` is the sign-up
+   answer, and always `false` under `TENANT_ADMINISTRATORS`:
+   - **Email and password** — `Application Service Save Password Login` with
+     `{"applicationId": "<id>", "signUp": <sign-up>}`.
+   - **A managed provider** — `Application Service Create Managed Login Provider If Not Exist`
+     with `{"applicationId": "<id>", "provider": "google", "signUp": <sign-up>}`, `provider`
+     being a kind step 1 listed. The login's button shows Kinotic's name for it (Google,
+     Microsoft).
    - **A provider with the user's own registration** — never ask for a client secret in the
      conversation. Send the user to the portal, the application's **Settings → Sign-in
      providers** tab, which shows the callback URL to register at the provider and takes the
      client id and secret there. Carry on with the rest while they do.
 
-   Both saves are `destructiveHint: true`: call them only for what the user picked, and
-   never to change a provider the user did not ask about. `references/mcp-tools.md` has
-   their arguments and errors.
+   A server that lists neither tool predates them: use `Owned Password Configuration Service
+   Save` and `Owned Oidc Configuration Service Save` instead, as `references/mcp-tools.md`
+   shows. Call any of these only for what the user picked, and never to change a provider the
+   user did not ask about.
 4. **Check the result** with `Application Service Get Login Methods`. Tell the user what the
    login now offers and whether new people can sign up. A list with nothing in it means
    nobody can sign in yet; say so rather than going on as if the app had a login.

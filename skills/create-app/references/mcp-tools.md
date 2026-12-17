@@ -190,12 +190,44 @@ Result (a list of ApplicationLoginProvider):
 ]
 ```
 
+### `Application Service Save Password Login`
+
+`destructiveHint: true`, since it replaces the login's existing email and password sign-in.
+Makes the application's login take an email and a password:
+
+```json
+{ "applicationId": "inventory-app", "signUp": true }
+```
+
+`signUp` lets new people sign up with an email and a password, verified by an emailed link.
+It fails unless the application's `tenantManagement` is `SYSTEM`, with a message starting
+`Sign-up with an email and a password needs the system to manage the application's tenants`.
+The result is the saved `PasswordConfiguration` (`enabled`, `createUserOnSignIn`).
+
+### `Application Service Create Managed Login Provider If Not Exist`
+
+Idempotent. Adds a provider that signs in through Kinotic's own registration, so it needs no
+setup:
+
+```json
+{ "applicationId": "inventory-app", "provider": "google", "signUp": true }
+```
+
+`provider` is one of the kinds `Owned Oidc Configuration Service Find Managed Providers`
+lists. The new provider is enabled and named as Kinotic's registration is (Google,
+Microsoft). An application that already has a provider of that kind gets it back unchanged,
+whichever registration it uses and whether enabled or not. `signUp` signs new people up on
+their first sign-in, only while the application's `tenantManagement` is `SYSTEM`. It fails
+with `Kinotic manages no sign-in with <kind>; use the application's own credentials` for any
+other kind. The result is the `ApplicationOidcConfiguration`.
+
 ## OwnedOidcConfigurationService and OwnedPasswordConfigurationService
 
 Qualified names: `management-api~org.kinotic.management.api.services.security.OwnedOidcConfigurationService`
 and `management-api~org.kinotic.management.api.services.security.OwnedPasswordConfigurationService`.
 The organization's sign-in providers, for its own login, its applications' and its tenants'.
-The create-app skill's **Sign-in providers** section says when to call these.
+For an application's login, the create-app skill's **Sign-in providers** section uses the two
+`Application Service` tools above, and these saves only on a server that predates them.
 
 ### `Owned Oidc Configuration Service Find Managed Providers`
 
