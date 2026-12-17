@@ -216,7 +216,8 @@ whenever the user asks for one.
    (no arguments). It lists the provider kinds (`google`, `azure-ad` for Microsoft, …) the
    server signs in through Kinotic's own registration, which needs no setup from the user.
    Call `Application Service Get Login Methods` with `{"applicationId": "<id>"}` too: what it
-   lists is already set up, so it is not added again. An application that already existed
+   lists is already set up, so it is not added again, but its `signUp` may differ from what
+   the user answers in step 2 (step 3 says how to change it). An application that already existed
    may have providers its administrator added in the portal.
 2. **Ask the user**, in plain English, never showing configuration, JSON or code:
 
@@ -235,14 +236,18 @@ whenever the user asks for one.
    sign them in. Tell the user that instead of asking. Okta, and Microsoft with the user's
    own registration, are Kinotic Enterprise Features. On a local Kinotic the managed list is
    usually empty; suggest email and password there.
-3. **Set up each one the user picked** that step 1 did not find. `signUp` is the sign-up
-   answer, and always `false` under `TENANT_ADMINISTRATORS`:
+3. **Set up each one the user picked** that step 1 did not find, and bring the `signUp` of
+   each one it found to the user's answer. `signUp` is the sign-up answer, and always `false`
+   under `TENANT_ADMINISTRATORS`:
    - **Email and password** — `Application Service Save Password Login` with
      `{"applicationId": "<id>", "signUp": <sign-up>}`.
    - **A managed provider** — `Application Service Create Managed Login Provider If Not Exist`
      with `{"applicationId": "<id>", "provider": "google", "signUp": <sign-up>}`, `provider`
      being a kind step 1 listed. The login's button shows Kinotic's name for it (Google,
-     Microsoft).
+     Microsoft). For one step 1 found with the other `signUp`, this tool changes nothing:
+     send the user to the portal's **Settings → Sign-in providers** tab to turn the
+     provider's sign-up on or off. Save Password Login replaces the existing one, so it
+     changes an email and password's `signUp` in place.
    - **A provider with the user's own registration** — never ask for a client secret in the
      conversation. Send the user to the portal, the application's **Settings → Sign-in
      providers** tab, which shows the callback URL to register at the provider and takes the
@@ -254,7 +259,7 @@ whenever the user asks for one.
    user did not ask about.
 4. **Check the result** with `Application Service Get Login Methods`. Tell the user what the
    login now offers and whether new people can sign up. A list with nothing in it means
-   nobody can sign in yet; say so rather than going on as if the app had a login.
+   nobody can sign in at the application's own login yet; say so rather than going on as if the app had a login.
 
 The UI never names these providers: its sign-in and sign-up pages load them when they open
 (the `frontend` skill), so one added later in the portal shows up with no change to the UI.

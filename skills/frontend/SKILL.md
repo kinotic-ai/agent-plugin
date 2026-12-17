@@ -520,7 +520,8 @@ is fine, with a plain "Continue with <name>" button for any key the UI has no ic
    entry is the email and password form; an `OIDC` entry is a provider button. `signUp`
    true means new people may sign up through it. Use it to know what to try on the
    published site, never as the list the page shows. An empty list means nobody can sign
-   in yet: ask the user how people should sign in and set it up as the `create-app` skill's
+   in at the application's own login yet (a tenant's site adds the tenant's own providers,
+   which the tool does not list): ask the user how people should sign in and set it up as the `create-app` skill's
    **Sign-in providers** section says, before building the pages.
 2. At runtime the page reads the list with `await appLogin.loginMethods()`, which
    answers `LoginMethod[]`, `{ configurationId, type, name, provider, signUp }` in the order

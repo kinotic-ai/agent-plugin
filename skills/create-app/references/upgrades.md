@@ -32,8 +32,12 @@ alongside the email and password form.
 - A UI writes a provider into a page: a configuration id, a hand-built `LoginMethod`
   object passed to `continueWith(`, or a list of methods that is not `loginMethods()`'s
   answer, such as one filtered by `provider` key or by `name`.
+- A UI calls `loginMethods(` only once, at startup or in a module-level variable, and the
+  `/login` page shows that list rather than asking again when it opens.
 - A UI has a `/signup` page that calls `startSignUp(` and shows no button for the `OIDC`
   methods whose `signUp` is true.
+- A UI has no `/signup` page while `Application Service Get Login Methods` lists a method
+  whose `signUp` is true.
 
 **Steps.**
 
@@ -46,16 +50,20 @@ alongside the email and password form.
 2. Each `/signup` page does the same with the methods whose `signUp` is true, as that
    skill's **The sign-up page** says.
 3. Call `Application Service Get Login Methods` for the application. When it is empty, tell
-   the user nobody can sign in yet and offer to set up sign-in, as the **Sign-in providers**
-   section of the `create-app` skill says.
+   the user nobody can sign in at the application's own login yet (a tenant's site may still
+   offer the tenant's own providers) and offer to set up sign-in, as the **Sign-in
+   providers** section of the `create-app` skill says.
 
 **Verify.**
 
 1. `bun run type-check` passes, and in each UI's directory `bun run build` passes.
 2. No file under `packages/ui` outside `node_modules` names a configuration id
    `Application Service Get Login Methods` answers.
-3. On the published site, `/login` shows every method `Application Service Get Login
-   Methods` lists, and `/signup` every one whose `signUp` is true.
+
+Once the upgrade is pushed and deployed (the `deploying` skill), check the application's own
+published site, not a tenant's: `/login` shows every method `Application Service Get Login
+Methods` lists, and `/signup` every one whose `signUp` is true. A tenant's site shows its own
+`loginMethods()` answer instead.
 
 ## 0.7.12 — `ApplicationLogin` finds the server itself and takes its settings as options
 
