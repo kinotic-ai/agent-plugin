@@ -327,7 +327,8 @@ Every function of `<Entity>AdminRepository` names its tenants. It reads and dele
 | `count(tenantSelection)`, `countByQuery(query, tenantSelection)` | `tenantSelection` |
 | `namedQuery(queryName, queryParameters, tenantSelection)`, `namedQueryPage(queryName, queryParameters, tenantSelection, pageable)` | `tenantSelection` |
 | `deleteByQuery(query, tenantSelection)` | `tenantSelection` |
-| `findById(id)`, `findByIds(ids)`, `deleteById(id)` | the id itself, a `TenantSpecificId` |
+| `findById(id)`, `deleteById(id)` | the id itself, a `TenantSpecificId` |
+| `findByIds(ids)` | each id, in a `TenantSpecificId[]` |
 
 A `TenantSpecificId` is one value holding the entity's id and its tenant, from
 `@kinotic-ai/persistence`:
