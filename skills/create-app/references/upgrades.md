@@ -43,7 +43,7 @@ alongside the email and password form.
 
 1. Each `/login` page loads `await appLogin.loginMethods()` when it opens and renders it as
    the `frontend` skill's **Application users, sign-up and OIDC login** section says: the
-   password form while a `PASSWORD` method is present, one "Continue with <name>" button per
+   password form while a `PASSWORD` method is present, one "Sign in with <name>" button per
    `OIDC` method, calling `continueWith(method)` with the method from the list. Remove every
    provider written into the page; a brand icon per `provider` key stays, with a plain button
    for any other key.
