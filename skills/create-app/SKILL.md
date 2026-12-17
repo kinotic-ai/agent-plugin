@@ -3,10 +3,11 @@ name: create-app
 description: >
   Set up a new Kinotic application end to end: authenticate with Kinotic OS through the
   kinotic-os MCP server (signing up if needed), create the Application and Project with
-  the Kinotic MCP tools, wait for the project's Git repository to be provisioned from the
+  the Kinotic MCP tools, set up the sign-in providers the user picks for the app's login, wait for the project's Git repository to be provisioned from the
   template, clone it with a token Kinotic issues, and verify the scaffold. Use when
   the user wants to create, start, bootstrap, or set up a new Kinotic app or project,
-  sign up for Kinotic OS, or connect the coding agent to Kinotic OS.
+  sign up for Kinotic OS, connect the coding agent to Kinotic OS, or add a sign-in provider
+  (email and password, Google, Microsoft, …) to an application.
 ---
 
 # Creating a Kinotic Application
@@ -148,8 +149,8 @@ either looks like "the server never appeared" after OAuth.
    is rejected when blank, all punctuation, slugifying to the platform-reserved id
    `system-api`, or so long that the id exceeds 34 characters (it leads the hostnames of
    the application's sites); shorten the name then.
-2. **Ask whether people sign in, and how they share data.** Ask in plain English, and never
-   show the user the `tenantManagement` setting, JSON, or code:
+2. **Ask whether people sign in.** Ask in plain English, and never show the user the
+   `tenantManagement` setting, JSON, or code:
 
    > Should people have to sign in to use your app?
 
@@ -157,50 +158,94 @@ either looks like "the server never appeared" after OAuth.
    supported yet, and that it's coming soon 🙂. Ask whether they want to continue with an
    app people sign in to. Do not create the application unless they do.
 
-   If they say **yes**, ask who the app is for, unless what they described already says:
-
-   > Will each person use your app on their own, or will groups of people — like companies
-   > or teams you take on as customers — each share their own data?
-
-   Their answer picks the application's `tenantManagement`, its tenant model:
-
-   - **Each person on their own** → `SYSTEM`. Every user gets a tenant of their own, and when
-     the app's sign-up is turned on (a setting of each app) new people sign up at its own
-     login. Pick it too when everyone who uses the app shares one set of data, such as a
-     tool for the user's own team. Each entity then decides who sees its rows: `@Entity(MultiTenancyType.SHARED)` keeps each user's rows
-     private to that user, and `@Entity(MultiTenancyType.NONE)` is data every user sees.
-   - **Groups that each share their own data** → `TENANT_ADMINISTRATORS`, the usual SaaS
-     model, where each customer is a tenant. Today the user's organization creates each
-     tenant (`Tenant Service Create Tenant If Not Exist`, or in the portal), and people join
-     one by being added to it on the application's **Users** page in the portal, or through
-     a sign-in provider of the tenant's own that signs people up. A customer signing itself
-     up, with its first user administering its tenant's users, is not available yet. Every
-     UI is also served for each tenant at its own address, signing in that tenant's users. A
-     `@Entity(MultiTenancyType.SHARED)` entity's rows are shared by the users of one tenant
-     and hidden from the others, and `@Entity(MultiTenancyType.NONE)` is data every tenant
-     sees.
-
-   When the answer could go either way, ask again with an example of each rather than
-   guess. A `@TenantId` field is optional under both, added only when the app's logic needs
-   it. The `entities-and-persistence` skill has the full table.
+   A new application's `tenantManagement` is always `SYSTEM`; do not ask how people share
+   data. Every user gets a tenant of their own, and new people can sign up at the app's own
+   login. Each entity then decides who sees its rows: `@Entity(MultiTenancyType.SHARED)`
+   keeps each user's rows private to that user, and `@Entity(MultiTenancyType.NONE)` is data
+   every user sees, which also covers an app whose users all share one set of data. When the
+   user asks for customers or teams that each share their own data, tell them that a
+   customer signing itself up as a group is not available yet, and build the app with
+   `SYSTEM`; the `entities-and-persistence` skill has the full table.
 
 3. Call the tool titled `Application Service Create Application If Not Exist` with
-   `{"name": ..., "description": ..., "tenantManagement": <the value step 2 picked>}`. The call is
+   `{"name": ..., "description": ..., "tenantManagement": "SYSTEM"}`. The call is
    idempotent — if the application already exists it is returned unchanged, **including
    its existing `tenantManagement`**: the argument only applies when the application is
-   created. An application that already exists with the other value is changed in the
+   created. An application that already exists with `TENANT_ADMINISTRATORS` keeps it; tell
+   the user, since sign-up is then off at its login. The setting is changed in the
    portal (**Application → Settings**, the **Tenants** row of the General tab); the change
    applies to users created from then on and never moves existing users, so settle it
    before the application has users.
 4. From the result, record `id` (the server-minted slug of the name, e.g.
    `Inventory App` → `inventory-app`) and `organizationId`. Both are needed in Step 2.
    The result's `tenantManagement` confirms what the application was created with.
-5. **The call fails when the organization has no room for another application.** On
+5. **Set up how people sign in**, as **Sign-in providers** below says. A new application's
+   login offers nothing until it is set up, so nobody can sign in to the app before then.
+6. **The call fails when the organization has no room for another application.** On
    Kinotic Cloud's beta an organization can have two applications; a third is refused with
    a message that says the user is on the beta cloud. Do not retry or rename. Follow
    **Beta limits** below: tell the user, and offer to build in one of the organization's
    existing applications (`Application Service Find All` lists them) or to delete one it no
    longer needs, which only the user decides.
+
+### Sign-in providers
+
+A new application's login offers no way to sign in: its providers are set up for each
+application. Ask the user how people should sign in, set up what they choose, and check the
+result before going on to Step 2. The same steps add a provider to an existing application
+whenever the user asks for one.
+
+1. **See what can be offered.** Call `Owned Oidc Configuration Service Find Managed Providers`
+   (no arguments). It lists the provider kinds (`google`, `azure-ad` for Microsoft, …) the
+   server signs in through Kinotic's own registration, which needs no setup from the user.
+   Call `Application Service Get Login Methods` with `{"applicationId": "<id>"}` too: what it
+   lists is already set up, so it is not added again, but its `signUp` may differ from what
+   the user answers in step 2 (step 3 says how to change it). An application that already existed
+   may have providers its administrator added in the portal.
+2. **Ask the user**, in plain English, never showing configuration, JSON or code:
+
+   > How should people sign in to your app? I can set up email and password, and
+   > <the managed providers, by name: Google, Microsoft> with no setup on your side. Other
+   > providers, or your own Google or Microsoft app registration so the sign-in screen shows
+   > your app's name, need a client registered with that provider first.
+
+   They may pick several. Then, while the application's `tenantManagement` is `SYSTEM` (every
+   new application's), ask whether new people may sign up on their own:
+
+   > Should anyone be able to create an account in your app, or only people you add?
+
+   An existing application with `TENANT_ADMINISTRATORS` signs nobody up at its login: people
+   are added to a tenant on the application's **Users** page in the portal, and the
+   providers sign them in. Tell the user that instead of asking. Okta, and Microsoft with the user's
+   own registration, are Kinotic Enterprise Features. On a local Kinotic the managed list is
+   usually empty; suggest email and password there.
+3. **Set up each one the user picked** that step 1 did not find, and bring the `signUp` of
+   each one it found to the user's answer. `signUp` is the sign-up answer, and always `false`
+   under `TENANT_ADMINISTRATORS`:
+   - **Email and password** — `Application Service Save Password Login` with
+     `{"applicationId": "<id>", "signUp": <sign-up>}`.
+   - **A managed provider** — `Application Service Create Managed Login Provider If Not Exist`
+     with `{"applicationId": "<id>", "provider": "google", "signUp": <sign-up>}`, `provider`
+     being a kind step 1 listed. The login's button shows Kinotic's name for it (Google,
+     Microsoft). For one step 1 found with the other `signUp`, this tool changes nothing:
+     send the user to the portal's **Settings → Sign-in providers** tab to turn the
+     provider's sign-up on or off. Save Password Login replaces the existing one, so it
+     changes an email and password's `signUp` in place.
+   - **A provider with the user's own registration** — never ask for a client secret in the
+     conversation. Send the user to the portal, the application's **Settings → Sign-in
+     providers** tab, which shows the callback URL to register at the provider and takes the
+     client id and secret there. Carry on with the rest while they do.
+
+   A server that lists neither tool predates them: use `Owned Password Configuration Service
+   Save` and `Owned Oidc Configuration Service Save` instead, as `references/mcp-tools.md`
+   shows. Call any of these only for what the user picked, and never to change a provider the
+   user did not ask about.
+4. **Check the result** with `Application Service Get Login Methods`. Tell the user what the
+   login now offers and whether new people can sign up. A list with nothing in it means
+   nobody can sign in at the application's own login yet; say so rather than going on as if the app had a login.
+
+The UI never names these providers: its sign-in and sign-up pages load them when they open
+(the `frontend` skill), so one added later in the portal shows up with no change to the UI.
 
 ### Beta limits
 

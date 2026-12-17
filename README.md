@@ -127,7 +127,7 @@ and push with a token Kinotic issues on either.
 | Component | Purpose |
 |---|---|
 | `kinotic-os` MCP server | Remote streamable-HTTP MCP endpoint exposing Kinotic OS platform tools (application/project creation, project lookup, deployment status) secured by OAuth 2.1 |
-| `create-app` skill | End-to-end onboarding: sign up or sign in to Kinotic OS, create the Application and its first Project, handle repo provisioning (and GitHub linking on Kinotic Cloud), clone and push with a Kinotic-issued token, verify the scaffold, first entity and first push |
+| `create-app` skill | End-to-end onboarding: sign up or sign in to Kinotic OS, create the Application, set up the sign-in providers the user picks, create its first Project, handle repo provisioning (and GitHub linking on Kinotic Cloud), clone and push with a Kinotic-issued token, verify the scaffold, first entity and first push |
 | `entities-and-persistence` skill | Entity classes and decorators, `bun run generate`, repository API, named queries, migrations, multi-tenancy |
 | `services` skill | Publishing services with `@Publish`, zones and addressing, the organization scope a service host needs, service proxies, streaming |
 | `frontend` skill | How the UI resolves the server URL, the UI build contract every published UI must honor, connecting browser and Node clients, authentication recipes, application users and OIDC, calling services from the UI |
