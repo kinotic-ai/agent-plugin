@@ -149,8 +149,8 @@ either looks like "the server never appeared" after OAuth.
    is rejected when blank, all punctuation, slugifying to the platform-reserved id
    `system-api`, or so long that the id exceeds 34 characters (it leads the hostnames of
    the application's sites); shorten the name then.
-2. **Ask whether people sign in, and how they share data.** Ask in plain English, and never
-   show the user the `tenantManagement` setting, JSON, or code:
+2. **Ask whether people sign in.** Ask in plain English, and never show the user the
+   `tenantManagement` setting, JSON, or code:
 
    > Should people have to sign in to use your app?
 
@@ -158,38 +158,21 @@ either looks like "the server never appeared" after OAuth.
    supported yet, and that it's coming soon 🙂. Ask whether they want to continue with an
    app people sign in to. Do not create the application unless they do.
 
-   If they say **yes**, ask who the app is for, unless what they described already says:
-
-   > Will each person use your app on their own, or will groups of people — like companies
-   > or teams you take on as customers — each share their own data?
-
-   Their answer picks the application's `tenantManagement`, its tenant model:
-
-   - **Each person on their own** → `SYSTEM`. Every user gets a tenant of their own, and when
-     the app's sign-up is turned on (a setting of each app) new people sign up at its own
-     login. Pick it too when everyone who uses the app shares one set of data, such as a
-     tool for the user's own team. Each entity then decides who sees its rows: `@Entity(MultiTenancyType.SHARED)` keeps each user's rows
-     private to that user, and `@Entity(MultiTenancyType.NONE)` is data every user sees.
-   - **Groups that each share their own data** → `TENANT_ADMINISTRATORS`, the usual SaaS
-     model, where each customer is a tenant. Today the user's organization creates each
-     tenant (`Tenant Service Create Tenant If Not Exist`, or in the portal), and people join
-     one by being added to it on the application's **Users** page in the portal, or through
-     a sign-in provider of the tenant's own that signs people up. A customer signing itself
-     up, with its first user administering its tenant's users, is not available yet. Every
-     UI is also served for each tenant at its own address, signing in that tenant's users. A
-     `@Entity(MultiTenancyType.SHARED)` entity's rows are shared by the users of one tenant
-     and hidden from the others, and `@Entity(MultiTenancyType.NONE)` is data every tenant
-     sees.
-
-   When the answer could go either way, ask again with an example of each rather than
-   guess. A `@TenantId` field is optional under both, added only when the app's logic needs
-   it. The `entities-and-persistence` skill has the full table.
+   A new application's `tenantManagement` is always `SYSTEM`; do not ask how people share
+   data. Every user gets a tenant of their own, and new people can sign up at the app's own
+   login. Each entity then decides who sees its rows: `@Entity(MultiTenancyType.SHARED)`
+   keeps each user's rows private to that user, and `@Entity(MultiTenancyType.NONE)` is data
+   every user sees, which also covers an app whose users all share one set of data. When the
+   user asks for customers or teams that each share their own data, tell them that a
+   customer signing itself up as a group is not available yet, and build the app with
+   `SYSTEM`; the `entities-and-persistence` skill has the full table.
 
 3. Call the tool titled `Application Service Create Application If Not Exist` with
-   `{"name": ..., "description": ..., "tenantManagement": <the value step 2 picked>}`. The call is
+   `{"name": ..., "description": ..., "tenantManagement": "SYSTEM"}`. The call is
    idempotent — if the application already exists it is returned unchanged, **including
    its existing `tenantManagement`**: the argument only applies when the application is
-   created. An application that already exists with the other value is changed in the
+   created. An application that already exists with `TENANT_ADMINISTRATORS` keeps it; tell
+   the user, since sign-up is then off at its login. The setting is changed in the
    portal (**Application → Settings**, the **Tenants** row of the General tab); the change
    applies to users created from then on and never moves existing users, so settle it
    before the application has users.
@@ -226,14 +209,14 @@ whenever the user asks for one.
    > providers, or your own Google or Microsoft app registration so the sign-in screen shows
    > your app's name, need a client registered with that provider first.
 
-   They may pick several. Then, only while the application's `tenantManagement` is `SYSTEM`,
-   ask whether new people may sign up on their own:
+   They may pick several. Then, while the application's `tenantManagement` is `SYSTEM` (every
+   new application's), ask whether new people may sign up on their own:
 
    > Should anyone be able to create an account in your app, or only people you add?
 
-   Under `TENANT_ADMINISTRATORS` nobody signs up at the application's login: people are
-   added to a tenant on the application's **Users** page in the portal, and the providers
-   sign them in. Tell the user that instead of asking. Okta, and Microsoft with the user's
+   An existing application with `TENANT_ADMINISTRATORS` signs nobody up at its login: people
+   are added to a tenant on the application's **Users** page in the portal, and the
+   providers sign them in. Tell the user that instead of asking. Okta, and Microsoft with the user's
    own registration, are Kinotic Enterprise Features. On a local Kinotic the managed list is
    usually empty; suggest email and password there.
 3. **Set up each one the user picked** that step 1 did not find, and bring the `signUp` of

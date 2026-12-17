@@ -276,8 +276,8 @@ It is set on the Application, not on the project: `Application Service Create Ap
 If Not Exist` takes it as an argument at creation, and afterwards it changes in the
 portal (Application → **Settings**, the **Tenants** row of the General tab; `Application
 Service Save` writes it too, replacing the whole document: fetch the current Application
-and preserve its complete settings when saving, or use the portal). The create-app skill picks it from the app's tenant
-model, and the application's `tenantManagement` says which it is. Under `SYSTEM` each entity
+and preserve its complete settings when saving, or use the portal). The create-app skill creates every new application with
+`SYSTEM`, and the application's `tenantManagement` says which it is. Under `SYSTEM` each entity
 chooses `SHARED` for rows private to each user and `NONE` for rows every user sees; under
 `TENANT_ADMINISTRATORS`, `SHARED` for rows each tenant keeps to itself and `NONE` for rows
 every tenant sees.

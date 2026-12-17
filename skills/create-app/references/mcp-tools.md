@@ -132,7 +132,7 @@ Calling it again with an existing application's name still returns that applicat
 | `SYSTEM` | Every user gets a tenant of their own when the user is created, and the rows the user writes to a `SHARED` entity are isolated in it. The application's sign-up, when turned on, admits new people at its own login |
 | `TENANT_ADMINISTRATORS` (also what `null` means) | The organization creates each tenant, and every user of the application belongs to the tenant it was added to or signed up into through the tenant's own sign-in provider |
 
-See the create-app workflow for choosing it, and the entities-and-persistence skill for
+The create-app workflow creates every new application with `SYSTEM`; see and the entities-and-persistence skill for
 the entity side that must agree.
 
 It applies **only when the application is created**. An idempotent call that returns an
@@ -157,7 +157,7 @@ Result (Application):
 }
 ```
 
-The create-app workflow passes the value its Step 1 picked from the app's tenant model. A
+The create-app workflow always passes `SYSTEM`. A
 result with the other value means the application already existed with it; tell the user
 before continuing.
 
