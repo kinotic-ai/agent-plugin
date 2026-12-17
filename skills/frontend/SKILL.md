@@ -501,8 +501,14 @@ already holds under another method ends at `user_exists`; a Microsoft account wh
 the token does not vouch for ends at `email_not_verified`.
 
 The login page offers every method at once — the password form (Recipe 1's
-`appLogin.login()`) and a "Continue with <name>" button per provider — and never asks the
+`appLogin.login()`) and a "Sign in with <name>" button per provider — and never asks the
 server about an email first; there is no lookup route.
+
+**Label each button for the page it is on**, so the two pages clearly differ: "Sign in with
+<name>" on `/login`, and on `/signup` "Sign up with <name>", with "Sign up with email" for the
+email and password form's button or link. A person who already has an account and presses a
+sign-up button is signed in, so the sign-up label is accurate either way. Never "Continue
+with <name>" or "Continue with email" on either page.
 
 **The sign-in and sign-up pages load the providers when they open, and render what they
 get.** The application's administrator adds, removes and disables providers in the portal,
@@ -511,7 +517,8 @@ tenants and over time. Never write a provider's button, configuration id, name o
 password form's presence into a page, and never filter the list down to the providers the
 app was built with: every method `appLogin.loginMethods()` answers is shown, so the app's
 users always get every option configured for it. A brand icon or colour per `provider` key
-is fine, with a plain "Continue with <name>" button for any key the UI has no icon for.
+is fine, with a plain "Sign in with <name>" (or, on `/signup`, "Sign up with <name>") button
+for any key the UI has no icon for.
 
 1. To see what the login offers while building, call the MCP tool whose description begins
    with `Application Service Get Login Methods`, with `{"applicationId": "..."}` (Kinotic
@@ -571,10 +578,10 @@ is fine, with a plain "Continue with <name>" button for any key the UI has no ic
 ### The sign-up page
 
 While any method has `signUp`, the UI serves a `/signup` page, built from the same
-`loginMethods()` list as `/login`: a "Continue with <name>" button for each `OIDC` method
+`loginMethods()` list as `/login`: a "Sign up with <name>" button for each `OIDC` method
 whose `signUp` is true, which signs the person up on their first sign-in through it with the
 same `appLogin.continueWith(method)`, and the email and password form below while the
-`PASSWORD` method's `signUp` is true. On a tenant's site only the tenant's own providers
+`PASSWORD` method's `signUp` is true, behind "Sign up with email". On a tenant's site only the tenant's own providers
 sign people up, which the list's `signUp` already says.
 
 ### Sign-up with an email and a password
