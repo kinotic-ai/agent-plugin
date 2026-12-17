@@ -506,9 +506,9 @@ server about an email first; there is no lookup route.
 
 **Label each button for the page it is on**, so the two pages clearly differ: "Sign in with
 <name>" on `/login`, and on `/signup` "Sign up with <name>", with "Sign up with email" for the
-email and password form's button or link. On `/signup` the email form emails a link that
-finishes the sign-up, or is refused with `An account already exists for this email. Sign in
-instead.`; a provider button signs up a new person, signs in one the provider already links to
+email and password form's button or link. On `/signup` the email form starts a sign-up
+whose link finishes it (the `startSignUp` outcomes are under **The sign-up page** below); a
+provider button signs up a new person, signs in one the provider already links to
 a user, and ends at `user_exists` when the email belongs to a user under another method. Never
 "Continue with <name>" or "Continue with email" on either page.
 
