@@ -3,10 +3,11 @@ name: create-app
 description: >
   Set up a new Kinotic application end to end: authenticate with Kinotic OS through the
   kinotic-os MCP server (signing up if needed), create the Application and Project with
-  the Kinotic MCP tools, wait for the project's Git repository to be provisioned from the
+  the Kinotic MCP tools, set up the sign-in providers the user picks for the app's login, wait for the project's Git repository to be provisioned from the
   template, clone it with a token Kinotic issues, and verify the scaffold. Use when
   the user wants to create, start, bootstrap, or set up a new Kinotic app or project,
-  sign up for Kinotic OS, or connect the coding agent to Kinotic OS.
+  sign up for Kinotic OS, connect the coding agent to Kinotic OS, or add a sign-in provider
+  (email and password, Google, Microsoft, …) to an application.
 ---
 
 # Creating a Kinotic Application
@@ -195,12 +196,66 @@ either looks like "the server never appeared" after OAuth.
 4. From the result, record `id` (the server-minted slug of the name, e.g.
    `Inventory App` → `inventory-app`) and `organizationId`. Both are needed in Step 2.
    The result's `tenantManagement` confirms what the application was created with.
-5. **The call fails when the organization has no room for another application.** On
+5. **Set up how people sign in**, as **Sign-in providers** below says. A new application's
+   login offers nothing until it is set up, so nobody can sign in to the app before then.
+6. **The call fails when the organization has no room for another application.** On
    Kinotic Cloud's beta an organization can have two applications; a third is refused with
    a message that says the user is on the beta cloud. Do not retry or rename. Follow
    **Beta limits** below: tell the user, and offer to build in one of the organization's
    existing applications (`Application Service Find All` lists them) or to delete one it no
    longer needs, which only the user decides.
+
+### Sign-in providers
+
+A new application's login offers no way to sign in: its providers are set up for each
+application. Ask the user how people should sign in, set up what they choose, and check the
+result before going on to Step 2. The same steps add a provider to an existing application
+whenever the user asks for one.
+
+1. **See what can be offered.** Call `Owned Oidc Configuration Service Find Managed Providers`
+   (no arguments). It lists the provider kinds (`google`, `azure-ad` for Microsoft, …) the
+   server signs in through Kinotic's own registration, which needs no setup from the user.
+   Call `Application Service Get Login Methods` with `{"applicationId": "<id>"}` too: what it
+   lists is already set up, so it is not added again. An application that already existed
+   may have providers its administrator added in the portal.
+2. **Ask the user**, in plain English, never showing configuration, JSON or code:
+
+   > How should people sign in to your app? I can set up email and password, and
+   > <the managed providers, by name: Google, Microsoft> with no setup on your side. Other
+   > providers, or your own Google or Microsoft app registration so the sign-in screen shows
+   > your app's name, need a client registered with that provider first.
+
+   They may pick several. Then, only while the application's `tenantManagement` is `SYSTEM`,
+   ask whether new people may sign up on their own:
+
+   > Should anyone be able to create an account in your app, or only people you add?
+
+   Under `TENANT_ADMINISTRATORS` nobody signs up at the application's login: people are
+   added to a tenant on the application's **Users** page in the portal, and the providers
+   sign them in. Tell the user that instead of asking. Okta, and Microsoft with the user's
+   own registration, are Kinotic Enterprise Features. On a local Kinotic the managed list is
+   usually empty; suggest email and password there.
+3. **Set up each one the user picked** that step 1 did not find. `createUserOnSignIn` is
+   the sign-up answer, and always `false` under `TENANT_ADMINISTRATORS`:
+   - **Email and password** — `Owned Password Configuration Service Save` with
+     `{"configuration": {"applicationId": "<id>", "enabled": true, "createUserOnSignIn": <sign-up>}}`.
+   - **A managed provider** — `Owned Oidc Configuration Service Save` with
+     `{"configuration": {"type": "APPLICATION", "applicationId": "<id>", "name": "Google", "provider": "google", "clientRegistrationType": "MANAGED", "enabled": true, "createUserOnSignIn": <sign-up>}, "clientSecret": null}`,
+     the `name` being what the login's button shows and `provider` a kind step 1 listed.
+   - **A provider with the user's own registration** — never ask for a client secret in the
+     conversation. Send the user to the portal, the application's **Settings → Sign-in
+     providers** tab, which shows the callback URL to register at the provider and takes the
+     client id and secret there. Carry on with the rest while they do.
+
+   Both saves are `destructiveHint: true`: call them only for what the user picked, and
+   never to change a provider the user did not ask about. `references/mcp-tools.md` has
+   their arguments and errors.
+4. **Check the result** with `Application Service Get Login Methods`. Tell the user what the
+   login now offers and whether new people can sign up. A list with nothing in it means
+   nobody can sign in yet; say so rather than going on as if the app had a login.
+
+The UI never names these providers: its sign-in and sign-up pages load them when they open
+(the `frontend` skill), so one added later in the portal shows up with no change to the UI.
 
 ### Beta limits
 

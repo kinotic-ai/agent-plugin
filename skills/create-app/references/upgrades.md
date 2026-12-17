@@ -17,6 +17,46 @@ Each entry has the plugin version that introduced it, and:
 Add an entry in the same change as the skill change that makes existing projects differ
 from new ones, under the plugin version that change is released as. Newest first.
 
+## 0.7.18 — Sign-in and sign-up pages show every provider the application offers
+
+**Changes.** The UI's sign-in and sign-up pages show the providers the application's login
+offers each time they open, so a provider added in the portal appears in the app with no
+change to the UI, and the sign-up page offers each provider that signs new people up
+alongside the email and password form.
+
+**Needs.** Nothing beyond the 0.7.12 entry.
+
+**Detect.** Any of, in the files of `packages/ui` outside `node_modules`:
+
+- A UI calls `appLogin.login(` or `appLogin.continueWith(` and never `loginMethods(`.
+- A UI writes a provider into a page: a configuration id, a hand-built `LoginMethod`
+  object passed to `continueWith(`, or a list of methods that is not `loginMethods()`'s
+  answer, such as one filtered by `provider` key or by `name`.
+- A UI has a `/signup` page that calls `startSignUp(` and shows no button for the `OIDC`
+  methods whose `signUp` is true.
+
+**Steps.**
+
+1. Each `/login` page loads `await appLogin.loginMethods()` when it opens and renders it as
+   the `frontend` skill's **Application users, sign-up and OIDC login** section says: the
+   password form while a `PASSWORD` method is present, one "Continue with <name>" button per
+   `OIDC` method, calling `continueWith(method)` with the method from the list. Remove every
+   provider written into the page; a brand icon per `provider` key stays, with a plain button
+   for any other key.
+2. Each `/signup` page does the same with the methods whose `signUp` is true, as that
+   skill's **The sign-up page** says.
+3. Call `Application Service Get Login Methods` for the application. When it is empty, tell
+   the user nobody can sign in yet and offer to set up sign-in, as the **Sign-in providers**
+   section of the `create-app` skill says.
+
+**Verify.**
+
+1. `bun run type-check` passes, and in each UI's directory `bun run build` passes.
+2. No file under `packages/ui` outside `node_modules` names a configuration id
+   `Application Service Get Login Methods` answers.
+3. On the published site, `/login` shows every method `Application Service Get Login
+   Methods` lists, and `/signup` every one whose `signUp` is true.
+
 ## 0.7.12 — `ApplicationLogin` finds the server itself and takes its settings as options
 
 **Changes.** A UI no longer hands `ApplicationLogin` its server: `new ApplicationLogin()`

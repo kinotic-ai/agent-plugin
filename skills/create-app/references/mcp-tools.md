@@ -168,7 +168,8 @@ the first UI the application published, once it has one.
 ### `Application Service Get Login Methods`
 
 Read-only. Returns the sign-in methods the application's login offers, in the order to
-present them (used by the frontend skill when wiring the login and sign-up pages): a
+present them (used by the create-app skill's **Sign-in providers** to check what is set up,
+and by the frontend skill when wiring the login and sign-up pages): a
 `PASSWORD` entry for the email and password form while the application has the **Email and
 password** provider, and an `OIDC` entry per provider button. `signUp` is true for a method
 new people may sign up through. Fails when the id does not name an application in the
@@ -188,6 +189,73 @@ Result (a list of ApplicationLoginProvider):
   { "configurationId": "…", "type": "OIDC", "name": "Google", "provider": "google", "signUp": false }
 ]
 ```
+
+## OwnedOidcConfigurationService and OwnedPasswordConfigurationService
+
+Qualified names: `management-api~org.kinotic.management.api.services.security.OwnedOidcConfigurationService`
+and `management-api~org.kinotic.management.api.services.security.OwnedPasswordConfigurationService`.
+The organization's sign-in providers, for its own login, its applications' and its tenants'.
+The create-app skill's **Sign-in providers** section says when to call these.
+
+### `Owned Oidc Configuration Service Find Managed Providers`
+
+Read-only, no arguments. The provider kinds an application's provider can sign in through
+Kinotic's own registration with, which needs no client of the organization's own:
+
+```json
+["google", "azure-ad"]
+```
+
+The list is the server's: a local Kinotic usually has none.
+
+### `Owned Oidc Configuration Service Save`
+
+`destructiveHint: true`. Saves an OIDC provider, new when `configuration` has no `id`.
+For an application's login, `type` is `APPLICATION`:
+
+```json
+{
+  "configuration": {
+    "type": "APPLICATION",
+    "applicationId": "inventory-app",
+    "name": "Google",
+    "provider": "google",
+    "clientRegistrationType": "MANAGED",
+    "enabled": true,
+    "createUserOnSignIn": true
+  },
+  "clientSecret": null
+}
+```
+
+- `name` is what the login's button shows; `provider` the kind's key.
+- `clientRegistrationType` `MANAGED` signs in through Kinotic's registration and needs no
+  `clientId`, `providerAccount` or secret; the kind must be one `… Find Managed Providers`
+  lists, else the save fails with `Kinotic manages no sign-in with <kind>; use the
+  application's own credentials`. `OWN` needs the client id, the account at the provider
+  for Microsoft and Okta, and the secret; that setup is the user's, in the portal (the
+  application's **Settings → Sign-in providers** tab), so a secret never passes through the
+  conversation.
+- `createUserOnSignIn` signs new people up on their first sign-in, only while the
+  application's `tenantManagement` is `SYSTEM`; under `TENANT_ADMINISTRATORS` it signs no
+  one up at the application's login, so leave it `false` there.
+- The result is the provider as saved, with its `id`. A provider keeps its `provider` kind:
+  to offer another kind, save another configuration. Each save adds one when it has no
+  `id`, so check `Application Service Get Login Methods` first rather than saving twice.
+
+### `Owned Password Configuration Service Save`
+
+`destructiveHint: true`. Saves the email and password sign-in of one login, replacing that
+login's existing one. For an application's own login:
+
+```json
+{ "configuration": { "applicationId": "inventory-app", "enabled": true, "createUserOnSignIn": true } }
+```
+
+`enabled` decides whether the login takes a password, and `createUserOnSignIn` whether new
+people may sign up with one. The latter fails unless the application's `tenantManagement`
+is `SYSTEM`, with a message starting `Sign-up with an email and a password needs the system
+to manage the application's tenants`.
 
 ## ProjectService
 

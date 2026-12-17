@@ -6,8 +6,9 @@ Before anything else, run the plugin update check in the `create-app` skill's `r
 
 Create a new Kinotic application by following the workflow in the kinotic `create-app`
 skill exactly: help the user sign up for Kinotic OS (or sign in) and connect its MCP
-server (`kinotic-os`, or `kinotic-local` for a local Kinotic), create the Application and
-its first Project, handle repository provisioning (and GitHub linking on Kinotic Cloud),
+server (`kinotic-os`, or `kinotic-local` for a local Kinotic), create the Application, ask
+the user how people sign in to it and set up the sign-in providers they pick (the skill's
+**Sign-in providers** section), create its first Project, handle repository provisioning (and GitHub linking on Kinotic Cloud),
 clone the repository with a Kinotic token, verify the scaffold, define a first entity, and
 push — then confirm with `Project Service Find Deployment` that the deployment's
 `state.observed` reached `RUNNING` at the pushed commit. The scaffold has no microservice;

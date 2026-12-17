@@ -504,15 +504,25 @@ The login page offers every method at once — the password form (Recipe 1's
 `appLogin.login()`) and a "Continue with <name>" button per provider — and never asks the
 server about an email first; there is no lookup route.
 
-1. To see what the login offers, call the MCP tool whose description begins with
-   `Application Service Get Login Methods`, with `{"applicationId": "..."}` (Kinotic
+**The sign-in and sign-up pages load the providers when they open, and render what they
+get.** The application's administrator adds, removes and disables providers in the portal,
+and a tenant's site adds the tenant's own, so the list differs between servers, between
+tenants and over time. Never write a provider's button, configuration id, name or the
+password form's presence into a page, and never filter the list down to the providers the
+app was built with: every method `appLogin.loginMethods()` answers is shown, so the app's
+users always get every option configured for it. A brand icon or colour per `provider` key
+is fine, with a plain "Continue with <name>" button for any key the UI has no icon for.
+
+1. To see what the login offers while building, call the MCP tool whose description begins
+   with `Application Service Get Login Methods`, with `{"applicationId": "..."}` (Kinotic
    MCP tool names are opaque hashes; match on the description). It answers
    `[{configurationId, type, name, provider, signUp}]` in presentation order. A `PASSWORD`
    entry is the email and password form; an `OIDC` entry is a provider button. `signUp`
-   true means new people may sign up through it. A list with no `OIDC` entry means the
-   login is password only — tell the user rather than writing provider buttons nobody can
-   use.
-2. At runtime the page reads the same list with `await appLogin.loginMethods()`, which
+   true means new people may sign up through it. Use it to know what to try on the
+   published site, never as the list the page shows. An empty list means nobody can sign
+   in yet: ask the user how people should sign in and set it up as the `create-app` skill's
+   **Sign-in providers** section says, before building the pages.
+2. At runtime the page reads the list with `await appLogin.loginMethods()`, which
    answers `LoginMethod[]`, `{ configurationId, type, name, provider, signUp }` in the order
    to show them:
    - `type` is `LoginMethodType.PASSWORD` for the email and password form, or
@@ -535,11 +545,21 @@ server about an email first; there is no lookup route.
    import { LoginMethodType, type LoginMethod } from '@kinotic-ai/app-api'
    import { appLogin } from './kinotic/login'
 
+   // /login, each time the page opens
    const methods: LoginMethod[] = await appLogin.loginMethods()
    const passwordMethod = methods.find(method => method.type === LoginMethodType.PASSWORD)   // show the form when present
    const providers = methods.filter(method => method.type === LoginMethodType.OIDC)          // one button each
    // a provider's button: await appLogin.continueWith(method)
+
+   // /signup: only the methods new people may sign up through
+   const signUpPassword = passwordMethod?.signUp ? passwordMethod : undefined                 // the sign-up form when present
+   const signUpProviders = providers.filter(method => method.signUp)                         // one button each, continueWith(method)
    ```
+
+   When `loginMethods()` rejects, the page shows the error and a retry, not a fallback list.
+   A `/login` with no methods shows that sign-in is not available yet; a `/signup` with no
+   sign-up methods links to `/login` instead of showing an empty form. The login page links
+   to `/signup` only while some method has `signUp`.
 3. A page served at one of a tenant's sites signs in to that tenant with the same calls:
    the list adds the tenant's own providers ahead of the application's, and the login admits
    only the tenant's users. A page that is not a tenant site (a UI on localhost, say) names
@@ -547,10 +567,20 @@ server about an email first; there is no lookup route.
    the calls reject for a tenant the application lacks. The MCP tool lists the application's
    own login only.
 
+### The sign-up page
+
+While any method has `signUp`, the UI serves a `/signup` page, built from the same
+`loginMethods()` list as `/login`: a "Continue with <name>" button for each `OIDC` method
+whose `signUp` is true, which signs the person up on their first sign-in through it with the
+same `appLogin.continueWith(method)`, and the email and password form below while the
+`PASSWORD` method's `signUp` is true. On a tenant's site only the tenant's own providers
+sign people up, which the list's `signUp` already says.
+
 ### Sign-up with an email and a password
 
-While the `PASSWORD` entry's `signUp` is true, the UI serves a `/signup` page and the
-`/signup/verify` page the link opens; a tenant's site signs no one up.
+While the `PASSWORD` entry's `signUp` is true, the `/signup` page shows the email form, and
+the UI serves the `/signup/verify` page the link opens; a tenant's site signs no one up with
+a password.
 
 - `/signup` calls `await appLogin.startSignUp(email)`. The answer depends on whether the
   server sends email, and the page must handle both, since the same app runs on every
