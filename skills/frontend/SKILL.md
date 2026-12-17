@@ -509,8 +509,8 @@ server about an email first; there is no lookup route.
 email and password form's button or link. On `/signup` the email form starts a sign-up
 whose link finishes it (the `startSignUp` outcomes are under **The sign-up page** below); a
 provider button signs up a new person, signs in one the provider already links to
-a user, and ends at `user_exists` when the email belongs to a user under another method. Never
-"Continue with <name>" or "Continue with email" on either page.
+a user, and ends at `user_exists` when the email belongs to a user under another method. Use
+other wording when the user asks for it.
 
 **The sign-in and sign-up pages load the providers when they open, and render what they
 get.** The application's administrator adds, removes and disables providers in the portal,
