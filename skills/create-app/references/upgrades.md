@@ -26,14 +26,16 @@ password form, so the two pages clearly differ.
 **Needs.** Nothing beyond the 0.7.18 entry.
 
 **Detect.** A file under `packages/ui` outside `node_modules` shows the text `Continue with`
-on a sign-in or sign-up page.
+on a sign-in or sign-up page, or the `/signup` page's email and password form has a button that
+does not read `Sign up with email`.
 
 **Steps.** Relabel each such button as the `frontend` skill's **Application users, sign-up
 and OIDC login** section says: "Sign in with <name>" on `/login`; "Sign up with <name>" and
 "Sign up with email" on `/signup`.
 
-**Verify.** `bun run type-check` passes, in each UI's directory `bun run build` passes, and
-no sign-in or sign-up page under `packages/ui` shows `Continue with`.
+**Verify.** `bun run type-check` passes, in each UI's directory `bun run build` passes, no
+sign-in or sign-up page under `packages/ui` shows `Continue with`, and the `/signup` email form's
+button reads `Sign up with email`.
 
 ## 0.7.18 — Sign-in and sign-up pages show every provider the application offers
 
