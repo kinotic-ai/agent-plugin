@@ -68,6 +68,10 @@ Rules:
   plugin in its `vite.config.ts`. The `frontend` skill has each.
 - Dates are `string` fields holding ISO-8601 values, decorated with `@DateTime`
   (`createdAt: string = new Date().toISOString()`). The generator rejects a `Date` property.
+- A date that may be unset is `string | null = null` (`lastCompletedAt: string | null = null`),
+  and a save sends `null` for it, never `''`: the server refuses a save whose date field holds
+  an empty string. An empty date input in a form yields `''`, so convert it before saving
+  (`entity.lastCompletedAt = input || null`).
 - For time-series data use `@Entity(MultiTenancyType.NONE, EntityType.STREAM)` with one
   `@TimeReference` `@DateTime` timestamp field.
 
