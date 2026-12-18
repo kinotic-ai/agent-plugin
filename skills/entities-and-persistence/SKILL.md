@@ -322,39 +322,9 @@ const people = new PersonAdminRepository()
 const page = await people.findAll(['tenant-123'], Pageable.create(0, 25))
 ```
 
-Every function of `<Entity>AdminRepository` names its tenants. It reads and deletes, and has no function that saves:
-
-| Function | Tenants named by |
-|---|---|
-| `findAll(tenantSelection, pageable)` | `tenantSelection`, a `string[]` of tenant ids or `['*']` |
-| `search(searchText, tenantSelection, pageable)` | `tenantSelection` |
-| `count(tenantSelection)`, `countByQuery(query, tenantSelection)` | `tenantSelection` |
-| `namedQuery(queryName, queryParameters, tenantSelection)`, `namedQueryPage(queryName, queryParameters, tenantSelection, pageable)` | `tenantSelection` |
-| `deleteByQuery(query, tenantSelection)` | `tenantSelection` |
-| `findById(id)`, `deleteById(id)` | the id itself, a `TenantSpecificId` |
-| `findByIds(ids)` | each id, in a `TenantSpecificId[]` |
-
-A `TenantSpecificId` is one value holding the entity's id and its tenant, from
-`@kinotic-ai/persistence`:
-
-```typescript
-import { TenantSpecificId } from '@kinotic-ai/persistence'
-
-const people = new PersonAdminRepository()
-const person = await people.findById(new TenantSpecificId(personId, tenantId))
-await people.deleteById(new TenantSpecificId(personId, tenantId))
-```
-
-A read or a delete through the ordinary tenant-scoped repository from a backend without a
-tenant fails with `Participant with a TenantId is required when MultiTenancyType is SHARED`,
-`deleteById(id)` with a plain string included. So a backend reads and deletes a `SHARED`
-entity through its admin repository, and saves through the ordinary one with the
-`@TenantId` field set. User clients continue to use the ordinary generated repository for
-their own rows.
-
-The generated repositories are written by `bun run generate` and by each deployment's
-sync, so a repository that leaves generation to the deployment holds no repository files:
-these signatures are the ones to code against, without reading the generated files first.
+A read through the ordinary tenant-scoped repository from a backend without a tenant
+selection fails with `Participant with a TenantId is required when MultiTenancyType is SHARED`.
+User clients continue to use the ordinary generated repository for their own rows.
 
 A backend's repository calls authenticate as its organization machine, not as the user
 who invoked the service. For a user-facing `@Context` method, derive the tenant from the
