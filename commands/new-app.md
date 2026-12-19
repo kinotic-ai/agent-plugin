@@ -9,9 +9,13 @@ skill exactly: help the user sign up for Kinotic OS (or sign in) and connect its
 server (`kinotic-os`, or `kinotic-local` for a local Kinotic), create the Application, ask
 the user how people sign in to it and set up the sign-in providers they pick (the skill's
 **Sign-in providers** section), create its first Project, handle repository provisioning (and GitHub linking on Kinotic Cloud),
-clone the repository with a Kinotic token, verify the scaffold, define a first entity, and
-push — then confirm with `Project Service Find Deployment` that the deployment's
-`state.observed` reached `RUNNING` at the pushed commit. The scaffold has no microservice;
+clone the repository with a Kinotic token, verify the scaffold, then build the app in
+stages as the skill's **Building the app in stages** section says: entities first, services
+next (only if the app needs them), the UI last. Show the user the plan before writing code,
+and end every stage with a commit and a push, confirming with `Project Service Find
+Deployment` that the deployment's `state.observed` reached `RUNNING` at the pushed commit
+before starting the next stage. Never build the whole app before the first commit, and tell
+the user what each stage added and what comes next. The scaffold has no microservice;
 when the project has one, check it with `Microservice Deployment Service Find All For
 Project` and report any failureMessage. On Kinotic Cloud, tell the user before
 planning that it is the free beta and what its limits are, as the skill's Step 1 says. If a
