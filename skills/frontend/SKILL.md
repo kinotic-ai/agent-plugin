@@ -18,8 +18,6 @@ description: >
 
 **Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
 
-Work that spans entities, services and a UI, such as building an app or adding a feature, is done in stages: entities first, services next (only if needed), the UI last. Each stage ends with a commit and a push, and the user hears what it added before the next one starts, as the `create-app` skill's **Building the app in stages** section says.
-
 Every client — browser SPA, Node client, script — speaks the same STOMP-over-WebSocket
 protocol to the Kinotic RPC gateway. There is no REST layer for application services;
 the only REST endpoints are platform auth and OAuth (`/api/auth/*`), MCP (`/mcp`) and
