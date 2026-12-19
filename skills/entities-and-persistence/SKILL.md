@@ -70,6 +70,10 @@ Rules:
   plugin in its `vite.config.ts`. The `frontend` skill has each.
 - Dates are `string` fields holding ISO-8601 values, decorated with `@DateTime`
   (`createdAt: string = new Date().toISOString()`). The generator rejects a `Date` property.
+- A date that may be unset is `string | null = null` (`lastCompletedAt: string | null = null`),
+  and a save sends `null` for it, never `''`: the server refuses a save whose date field holds
+  an empty string. An empty date input in a form yields `''`, so convert it before saving
+  (`entity.lastCompletedAt = input || null`).
 - For time-series data use `@Entity(MultiTenancyType.NONE, EntityType.STREAM)` with one
   `@TimeReference` `@DateTime` timestamp field.
 
@@ -327,6 +331,9 @@ User clients continue to use the ordinary generated repository for their own row
 A backend's repository calls authenticate as its organization machine, not as the user
 who invoked the service. For a user-facing `@Context` method, derive the tenant from the
 caller's `ServiceContext.participant` and check access before reading or writing data.
+The participant of an application's user carries `id` (the user's id), `tenantId` (the
+tenant the user belongs to, the one to select and to set on what the user saves),
+`organizationId`, `applicationId`, `roles` and `metadata`.
 Cross-tenant administrative operations must authorize the caller before accepting tenant
 ids or `['*']`; a tenant id supplied as a method argument is not authorization. See the
 services skill for `@Context`.
