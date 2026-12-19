@@ -4,8 +4,7 @@ description: >
   Set up a new Kinotic application end to end: authenticate with Kinotic OS through the
   kinotic-os MCP server (signing up if needed), create the Application and Project with
   the Kinotic MCP tools, set up the sign-in providers the user picks for the app's login, wait for the project's Git repository to be provisioned from the
-  template, clone it with a token Kinotic issues, verify the scaffold, and build the app in
-  stages (entities, then services, then the UI), committing and pushing each. Use when
+  template, clone it with a token Kinotic issues, and verify the scaffold. Use when
   the user wants to create, start, bootstrap, or set up a new Kinotic app or project,
   sign up for Kinotic OS, connect the coding agent to Kinotic OS, or add a sign-in provider
   (email and password, Google, Microsoft, …) to an application.
@@ -390,58 +389,12 @@ to the user rather than working around it. Report any mismatch between the clone
 expected shape to the user instead of silently changing files — the repository contents
 are the source of truth.
 
-## Building the app in stages
+## Step 5 — First entity, first push
 
-From here on, the app is built in **stages**, and every stage ends with a commit and a push.
-Never write the whole app and commit it at the end. Work that is not pushed is not deployed,
-the user cannot see it, and it is lost when the session ends or its context runs out. The
-stages always come in this order, because each one builds on what the one before it deployed:
-
-1. **Entities** (Step 5): every entity the app needs, with their generated repositories.
-2. **Services** (Step 6), only when the app needs code of its own on the server.
-3. **The UI** (Step 7), last, since it imports the entities and the services.
-
-**Before writing any code, show the user the plan:** a few lines that name each stage and
-what it will add (the entities by name, the services if any, the UI's pages). When the host
-has a task or todo list (Claude Code's todo list, Codex's plan), put the stages in it and mark
-each one as it starts and as it finishes.
-
-**Every stage ends the same way:**
-
-1. `bun run type-check` passes (after `bun run generate` when entities changed). Fix any
-   failure before you commit. Never commit or push a stage that does not type-check.
-2. Stamp the project (`references/plugin-version.md`), then commit the stage on its own,
-   with a message that names it (`Add Task and Project entities`, `Add the tasks page`).
-3. Push it, with a fresh token, as the `deploying` skill's **Pushing** section says.
-4. Verify the deployment as Step 5 says: `state.observed.phase` `RUNNING` at the pushed
-   commit. A `FAILED` deployment is fixed and pushed again before the next stage starts.
-   Deployments are latest-wins, so pushing the next stage before this one is verified can
-   skip this one's commit and hide its failure.
-5. Tell the user what the stage added, its commit, and what is now live (a UI's site
-   URL), then say which stage comes next.
-
-**Keep the user informed while you work.** Before each stage, say in one line what you are
-starting. When a stage takes many steps (many files, a long wait on a deployment), give a
-short update every few steps (what is done, what is next) rather than working silently until
-the end. While you poll a deployment, say that you are waiting on it.
-
-**Keep each push small.** A stage that would touch many files (many entities, a UI with
-several pages) is split into parts, and each part is committed and pushed the same way. A
-part may be pushed once it type-checks and deploys, even before the feature it belongs to is
-usable.
-
-The same stages and the same rules apply whenever the user later asks for a feature that
-spans entities, services and UI: entities first, services next if needed, UI last, with a push
-after each.
-
-## Step 5 — Stage 1: entities, first push
-
-1. Define the entities the app needs under the path listed in `.config/kinotic.config.ts`
-   `entitiesPaths` (see the entities-and-persistence skill), or a first entity when the
-   user has not yet said what the app does. Choose each entity's multi-tenancy by who
-   should see its rows: `SHARED` for data private to each user, `NONE` for data every
-   user sees. Many entities are split into several pushes, as **Keep each push small**
-   above says.
+1. Define a first entity under the path listed in `.config/kinotic.config.ts`
+   `entitiesPaths` (see the entities-and-persistence skill), choosing its multi-tenancy by
+   who should see its rows: `SHARED` for data private to each user, `NONE` for data every
+   user sees.
 2. Run `bun run generate` from the project root to generate the typed repository
    classes. The script wraps the Kinotic CLI vendored as a project dependency and runs
    locally — no server connection or login. If the script is missing from
@@ -467,34 +420,6 @@ after each.
    Full workflow and failure handling: the `deploying`
    skill. Publication is what creates the entity's storage, and it makes the definition
    additive-only from then on — see `entities-and-persistence` before reshaping it.
-6. Tell the user the entities are live and what comes next, as **Building the app in
-   stages** says.
-
-## Step 6 — Stage 2: services, only when needed
-
-Entities and their generated repositories need no microservice: the UI reads and writes
-them directly. Add services only when the app needs code of its own on the server, as the
-`services` skill says, and skip this stage otherwise (tell the user it is not needed). Every
-service of the application goes in its one microservice (**Beta limits** above); adding it
-is **Adding a microservice** in `references/project-scaffold.md`.
-
-Push the microservice once it starts and publishes its first service, before adding the
-rest. Then add the remaining services, a few at a time, pushing each part. After each push,
-check the microservice with `Microservice Deployment Service Find All For Project` as well as
-the deployment, and report any `failureMessage`.
-
-## Step 7 — Stage 3: the UI
-
-Build the UI under `packages/ui` as the `frontend` skill says, in parts, pushing each:
-
-1. **The app shell**: the build setup, the connection, and the sign-in and sign-up pages.
-   Push it and verify it on its published site (`frontend` skill, **Verifying a UI**), so
-   the user can sign in before any page exists. When the app gets its first UI, ask about
-   the Kinotic assistant as the `user-specific-experience` skill says.
-2. **One page or feature per push**, each built on the entities and services already
-   deployed.
-
-After each push, give the user the site's URL and say what to try there.
 
 From here, hand off to the other kinotic skills: entity modeling and persistence →
 `entities-and-persistence`; business logic and APIs → `services`; UI and client

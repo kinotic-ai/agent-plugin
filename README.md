@@ -127,7 +127,7 @@ and push with a token Kinotic issues on either.
 | Component | Purpose |
 |---|---|
 | `kinotic-os` MCP server | Remote streamable-HTTP MCP endpoint exposing Kinotic OS platform tools (application/project creation, project lookup, deployment status) secured by OAuth 2.1 |
-| `create-app` skill | End-to-end onboarding: sign up or sign in to Kinotic OS, create the Application, set up the sign-in providers the user picks, create its first Project, handle repo provisioning (and GitHub linking on Kinotic Cloud), clone and push with a Kinotic-issued token, verify the scaffold, then build the app in stages (entities, services if needed, UI), committing, pushing and reporting each |
+| `create-app` skill | End-to-end onboarding: sign up or sign in to Kinotic OS, create the Application, set up the sign-in providers the user picks, create its first Project, handle repo provisioning (and GitHub linking on Kinotic Cloud), clone and push with a Kinotic-issued token, verify the scaffold, first entity and first push |
 | `entities-and-persistence` skill | Entity classes and decorators, `bun run generate`, repository API, named queries, migrations, multi-tenancy |
 | `services` skill | Publishing services with `@Publish`, zones and addressing, the organization scope a service host needs, service proxies, streaming |
 | `frontend` skill | How the UI resolves the server URL, the UI build contract every published UI must honor, connecting browser and Node clients, authentication recipes, application users and OIDC, calling services from the UI |
@@ -215,14 +215,10 @@ Run it in Claude Code, Codex, and Grok Build.
    `Project Service Find Deployment` until `state.observed` is `RUNNING` at the pushed
    commit, confirm the entity definitions arrived published, and verify a `save()`
    round-trips without any manual step.
-6. Ask the agent to build a small app with a UI (e.g. a task list). Verify it shows the
-   stages before writing code, commits and pushes entities, then services (only if needed),
-   then the UI shell and each page as separate commits, waits for each deployment to reach
-   `RUNNING` before starting the next stage, and tells you what each stage added.
-7. Push a commit whose entity sources do not generate (or whose UI build fails) and verify
+6. Push a commit whose entity sources do not generate (or whose UI build fails) and verify
    the deployment reports `FAILED` with a `failureMessage`. Check individual runtimes and
    entity state rather than assuming rollback; push a microservice that crashes on startup and verify
    `Microservice Deployment Service Find All For Project` reports it `FAILED`.
-8. Spot-check skill triggering: "define a kinotic entity for orders" should load
+7. Spot-check skill triggering: "define a kinotic entity for orders" should load
    entities-and-persistence, "publish a service" the services skill, "why isn't my
    service running" the deploying skill, and none should fire on unrelated prompts.
