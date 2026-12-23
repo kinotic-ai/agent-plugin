@@ -20,6 +20,13 @@ secured by OAuth 2.1. Behavior common to every tool:
   `text` item whose text is the JSON serialization of the service's return value — parse
   it. An empty list result is the literal text `[]`, and a `null` result is the literal
   text `null`.
+- **Read a tool's arguments before you call it.** Read the description of every argument in
+  the tool's input schema, and of the fields inside it, and send everything they ask for: a
+  description can ask for a value that `required` does not list. A `pageable` is
+  `{"pageNumber": 0, "pageSize": 20}` for the first page; a `pageSize` on its own is refused
+  (`Pageable must have either a cursor or pageNumber`), and so is a `pageNumber` together
+  with a `cursor`. When a call is refused, read the arguments again and correct the call
+  before reporting that something cannot be done.
 - **Unknown argument keys fail the call** with `isError: true`
   (`Received argument '<key>' which matches no parameter of <function>`). Send exactly
   the argument names documented below.
