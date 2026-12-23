@@ -115,8 +115,8 @@ A project that does not name `@kinotic-ai/app-api` at all needs the 0.7.11 entry
 
 3. **Each import of `serverFromEnv`.** Remove it; the package no longer exports it. A use of
    `serverFromEnv(import.meta.env)` other than as the login's argument becomes the three
-   variables read where it stood. A port left out is the default port of the scheme, as it
-   was with `serverFromEnv`:
+   variables read where it stood. A port left out is 443 over HTTPS; the deployment always
+   sets one:
 
    ```ts
    {

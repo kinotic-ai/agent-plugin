@@ -20,9 +20,9 @@ error strings) are in `references/mcp-tools.md`. The expected repository layout 
 
 An application holds one or more projects; the workflow below creates its default `main`
 project, scaffolded as a Bun-workspace mono repo. The project's Git repository is created by
-Kinotic OS — never create the repository yourself. Kinotic Cloud hosts it on GitHub; a local
-Kinotic (`kinotic local up`) hosts it on its own Git server, so never assume GitHub — Step 2
-asks the server where its repositories live.
+Kinotic OS — never create the repository yourself. It is on GitHub once the organization has
+linked GitHub, and otherwise on Kinotic's own Git server where the server runs one, as a local
+Kinotic (`kinotic local up`) does. Never assume GitHub — Step 2 asks the server.
 
 **MCP tool names are opaque hashes.** Every Kinotic OS tool's description begins with
 its title and a colon (e.g. `Application Service Create Application If Not Exist: Creates
@@ -44,6 +44,10 @@ project, token or deployment check on another. Choose the server per task:
   `git remote get-url origin`, and whose `Project Service Find By Id` returns the project
   named by `projectId` in `.config/kinotic.config.ts`. Ask the user when that still leaves
   more than one.
+
+`webBaseUrl` describes the organization's *next* project and is null for Kinotic's own Git
+server, so when it does not settle an existing project, the project `Find By Id` returns does:
+its `repoFullName` is the one in the clone's origin URL.
 
 ## Step 0 — Sign up or sign in to Kinotic OS
 
@@ -67,7 +71,7 @@ matching path — the whole flow happens in their browser, so narrate what they 
    - **Grok Build** — run `/mcps`, select `kinotic-os`, and press `i` to authenticate.
 
    A browser opens on the Kinotic OS **portal** login page — the one with a "New to Kinotic?
-   **Create Organization**" link. The plugin targets Kinotic Cloud
+   **Sign up**" link. The plugin targets Kinotic Cloud
    (`https://api.kinotic.ai/mcp`, portal `https://portal.kinotic.ai`); for a
    different Kinotic OS see "Other servers" below.
 2. **Existing account** — sign in, then on the consent screen ("Authorize …", with a
@@ -75,20 +79,20 @@ matching path — the whole flow happens in their browser, so narrate what they 
    returns a denial to the coding agent — the tools will not appear. If the page shows
    "Authorization request unavailable", the link is stale: start the sign-in again to
    mint a fresh one.
-3. **No account yet** — click **Create Organization** on the login page:
-   - On Kinotic Cloud, sign up with GitHub — that is the only sign-up path (Kinotic projects are backed
-     by GitHub repositories, so the organization starts from the user's GitHub
-     identity). Users invited to an existing organization accept the emailed
-     invitation link instead of creating a new organization.
+3. **No account yet** — click **Sign up** on the login page:
+   - Sign up with one of the providers the page offers, or with an email address, which gets
+     a verification link to follow. Users invited to an existing organization accept the
+     emailed invitation link instead of creating a new organization.
    - Pick an organization name (and optional description) on the registration page and
      click **Create organization**. This creates the Kinotic organization that owns
      every application and project.
-   - The page then shows **"Your organization is ready"** with a **Continue to
+   - After a GitHub sign-up, or on a server that keeps repositories only on GitHub, the page
+     then shows **"Your organization is ready"** with a **Continue to
      GitHub** button — this installs the Kinotic GitHub App, which authorizes
      repository access. The user chooses the GitHub account or org to install into;
      that is where project repositories will be created. GitHub may interrupt with a
      sudo email code or a 2FA prompt — normal, not a Kinotic error.
-   - Signup ends on the portal's **Quickstart** page (the landing page until the
+   - Signup ends on the portal's **Onboarding** page (the landing page until the
      organization has its first project). It does **not** return to the OAuth consent
      screen — the authorization request is not resumed. Tell the user to go back to
      their coding agent and start the sign-in again; now signed in, they land directly
@@ -117,7 +121,7 @@ server — the tools work the same from either:
   ```
 
 **A local Kinotic** (`kinotic local up`) is added this way as `kinotic-local`, at
-`http://localhost:58503/mcp`; the portal's Quickstart shows the command. Its portal at
+`http://localhost:58503/mcp`; the portal's Onboarding page shows the command. Its portal at
 `http://localhost:9090` signs up with an email and a password, with no GitHub. The
 plugin's own `kinotic-os` server stays beside it, authenticated or not as the user also uses
 Kinotic Cloud; with both connected, choose the server as described above.
@@ -269,10 +273,11 @@ included, and cannot be undone.
 ## Step 2 — Create the Project (provisions the Git repository)
 
 First call the tool titled `Project Service Get Repository Host` (no arguments). Its
-`type` says where the server keeps projects' repositories: `GITHUB` (Kinotic Cloud), where
-an organization links GitHub before it creates a project, or `GITEA` (a local Kinotic),
-which needs no linking. Its `webBaseUrl` followed by `/<repoFullName>` is a repository's web
-page, the link to give the user.
+`type` says where the project you create next gets its repository: `GITHUB` once the
+organization has linked GitHub, or `GITEA`, the system's own Git server, which needs no
+linking. A server that runs no Gitea always answers `GITHUB`, and there GitHub has to be
+linked first. For `GITHUB`, its `webBaseUrl` followed by `/<repoFullName>` is a repository's
+web page, the link to give the user; for `GITEA` it is null, and there is no web page to link to.
 
 Every application gets a **`main` project** by default — do not ask the user to name it.
 Call the tool titled `Project Service Create Project If Not Exist`. The single argument
@@ -294,11 +299,8 @@ key is exactly `project`:
 
 Setting `id` explicitly is what makes it the `main` project: left unset the server derives
 `<applicationId>-<slugified name>`, giving the doubled `inventory-app-inventory-app`.
-Use the application's name unless a repository collision requires a distinct project
-name agreed with the user. **Do not put `main` in `name`** — the repository is named after the slugified
-project name, so a project named `main` produces a repo called `main`, and the second
-application in the same account then collides with it. The name carries the app's
-identity for the repo; the id carries the `main` convention.
+The repository is named after the id too, so this project's is `<application id>-main`. The
+name is what people see: use the application's name.
 
 `organizationId` must match the authenticated organization. The server validates it before
 provisioning a repository, so a missing or mismatched value creates no repository; correct
@@ -309,8 +311,8 @@ first push. The call is idempotent: re-running it returns the existing project u
 
 Handle the outcomes:
 
-- **Error containing "GitHub is not linked for this organization"** (`GITHUB` only) — the
-  organization has no GitHub App installation. Fresh signups normally completed this during Step 0
+- **Error containing "GitHub is not linked for this organization"** (only on a server that
+  runs no Gitea) — the organization has no GitHub App installation. Fresh signups normally completed this during Step 0
   ("Continue to GitHub"), so this error usually means that install was skipped or
   abandoned. Direct the user to the Kinotic OS portal → sidebar **Organization →
   Organization settings** → **Integrations** → the **GitHub** card → **Link GitHub**.
@@ -326,13 +328,12 @@ Handle the outcomes:
   install does not have access to the requested installation* (they authorized GitHub
   as a different user than the owner/admin of the target account — retry signed in as
   the right GitHub user); *already linked to installation N* (Unlink first).
-- **Error that a repository named `<name>` already exists** — the slugified project name is
-  taken on the host, by another application's project or by a repository that an earlier
-  failed creation or a deleted project left behind. Establish its ownership and use before
-  suggesting any rename or deletion. If another project uses it, leave it intact and
-  choose a distinct project name with the user (the project name may differ from the
-  application name), keeping this application's project id. Never delete the conflicting
-  repository yourself.
+- **Error that a repository named `<name>` already exists** — the project's id is taken on
+  the host by a repository of the account's own, or by one that an earlier failed creation or
+  a deleted project left behind. Establish its ownership and use before suggesting any rename
+  or deletion. If it is in use, leave it intact and choose a different project **id** with the
+  user, such as `<application id>-app`; another name with the same id collides again. Never
+  delete the conflicting repository yourself.
 - **Result with `repoConnectionStatus: "CONNECTED"`** — proceed to Step 3.
 - **Result with `repoConnectionStatus: "INITIALIZATION_FAILED"`** — the repository was
   created but the baseline commit failed. Call the tool titled
@@ -343,8 +344,8 @@ Handle the outcomes:
   deployment, its microservices' VMs and machine identities and its UIs' sites, so it is
   never a recovery step.
 
-Record `repoFullName` (`owner/repo`) from the result — the repo is named after the
-slugified project name, not the project id, so never derive it. If you are ever unsure
+Record `repoFullName` (`owner/repo`) from the result — its owner is not
+one of the ids you sent, so never derive it. If you are ever unsure
 whether a project already exists for a repository, call the tool titled
 `Project Service Find by GitHub Repo` with `{"repoFullName": "owner/repo"}`, which finds
 a repository on either host despite its title.

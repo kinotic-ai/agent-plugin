@@ -4,7 +4,7 @@ Build [Kinotic](https://kinotic.ai) applications with Claude Code, OpenAI's Code
 Grok Build. The plugin connects the coding agent to Kinotic OS through the platform's MCP
 server and teaches it the Kinotic programming model, so a user can go from nothing to a
 working application: sign up, create an Application and Project (Kinotic OS provisions the
-GitHub repository), and develop entities, services, and frontends.
+Git repository), and develop entities, services, and frontends.
 
 One repository serves every host from the same `skills/` and `commands/`; each host reads
 its own manifest, which declares the `kinotic-os` MCP server:
@@ -116,7 +116,7 @@ screen. The coding agent stores and refreshes the token automatically.
 
 A local Kinotic, started with `kinotic local up`, is added the same way as `kinotic-local`
 (`claude mcp add -s user --transport http kinotic-local http://localhost:58503/mcp`); its
-portal's Quickstart shows the command. Authenticate `kinotic-local`, and `kinotic-os` too
+portal's Onboarding page shows the command. Authenticate `kinotic-local`, and `kinotic-os` too
 if you also work on Kinotic Cloud: with both connected, the skills work against the server
 that holds a project, and ask which one to create a new application on. A local Kinotic
 keeps projects' repositories on its own Git server rather than GitHub, and the skills clone
@@ -127,11 +127,11 @@ and push with a token Kinotic issues on either.
 | Component | Purpose |
 |---|---|
 | `kinotic-os` MCP server | Remote streamable-HTTP MCP endpoint exposing Kinotic OS platform tools (application/project creation, project lookup, deployment status) secured by OAuth 2.1 |
-| `create-app` skill | End-to-end onboarding: sign up or sign in to Kinotic OS, create the Application, set up the sign-in providers the user picks, create its first Project, handle repo provisioning (and GitHub linking on Kinotic Cloud), clone and push with a Kinotic-issued token, verify the scaffold, first entity and first push |
+| `create-app` skill | End-to-end onboarding: sign up or sign in to Kinotic OS, create the Application, set up the sign-in providers the user picks, create its first Project, handle repo provisioning (and GitHub linking where the server needs it), clone and push with a Kinotic-issued token, verify the scaffold, first entity and first push |
 | `entities-and-persistence` skill | Entity classes and decorators, `bun run generate`, repository API, named queries, migrations, multi-tenancy |
 | `services` skill | Publishing services with `@Publish`, zones and addressing, the organization scope a service host needs, service proxies, streaming |
 | `frontend` skill | How the UI resolves the server URL, the UI build contract every published UI must honor, connecting browser and Node clients, authentication recipes, application users and OIDC, calling services from the UI |
-| `user-specific-experience` skill | Offering the Kinotic assistant in an app: asking the app builder whether they want it, turning it on for the application, and adding the `kinotic-use` element (the "Ask Kinotic" button and its chat drawer) where the builder wants it |
+| `user-specific-experience` skill | Offering the Kinotic assistant in an app: asking the app builder whether they want it, turning it on for the application, and adding the `kinotic-use` element (the "Kin" button and its chat drawer) where the builder wants it |
 | `deploying` skill | Project SBOMs and informational vulnerability alerts; push-to-deploy: what the platform actually runs, the deployment job, checking status with `Project Service Find Deployment`, diagnosing failures, machine identities, what can be run locally |
 | `new-app` command | Deterministic entry point that runs the create-app workflow: `/kinotic:new-app` in Claude Code, `/new-app` in Grok Build; Codex offers `create-app` as the plugin's setup skill |
 
@@ -139,7 +139,7 @@ and push with a token Kinotic issues on either.
 
 A push to the project repository's default branch is the whole pipeline. The deployment
 runs a sandboxed build VM that checks the commit out, installs, runs `kinotic sync`
-(which regenerates from the entity sources, pushes and publishes the entity definitions and
+(which regenerates from the entity sources that changed, pushes and publishes the entity definitions and
 named queries, and applies migrations) and builds every UI; then it leaves every
 microservice of the commit with a running VM of its own, publishes every UI to its site,
 and records the project's SBOM. Generation, definition or UI build failures stop the job
@@ -202,7 +202,7 @@ Run it in Claude Code, Codex, and Grok Build.
 3. Ask the agent to create an app (or run `/kinotic:new-app TestApp`, `/new-app TestApp` in
    Grok Build):
    - Application and Project created; correct ids recorded.
-   - With GitHub unlinked: the "GitHub is not linked" error is surfaced with dashboard
+   - With GitHub unlinked, on a server that runs no Gitea: the "GitHub is not linked" error is surfaced with dashboard
      instructions, and the same call succeeds after linking.
    - Repo provisioned from the template; `repoConnectionStatus` is `CONNECTED`.
    - Force a baseline failure (e.g. temporarily revoke contents permission) and verify

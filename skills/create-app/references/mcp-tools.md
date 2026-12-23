@@ -88,9 +88,11 @@ the user explicitly asks for that exact operation:
   worker removes every one of its microservice deployments (stopping each VM and deleting
   its machine identity) and UI deployments (taking each site down and deleting its files),
   then stops the deployment's own workloads, removes the sync machine identity and deletes
-  the deployment, SBOM and vulnerability alert records.
+  the deployment and SBOM records. The job only asks for this removal, which finishes in the
+  background and may outlast the call.
 
-Neither delete can be undone; the project's repository is kept. Each runs as a job listed
+Neither delete can be undone. A project's repository on GitHub is kept; one on the system's
+Gitea is deleted with the project. Each runs as a job listed
 under **Jobs** in the portal, and the call answers when the job has finished. While it
 runs, and after one that failed, a call that would add to the application or project or
 change it fails with `is being deleted`. Never retry such a call or work around it: tell
@@ -295,15 +297,19 @@ Qualified name: `management-api~org.kinotic.management.api.services.ProjectServi
 
 ### `Project Service Get Repository Host`
 
-Read-only, no arguments. Where the server keeps every project's repository:
+Read-only, no arguments. Where the **next** project the organization creates gets its
+repository:
 
 ```json
-{ "type": "GITEA", "webBaseUrl": "http://localhost:3001" }
+{ "type": "GITHUB", "webBaseUrl": "https://github.com" }
 ```
 
-`type` is `GITHUB` (Kinotic Cloud: an organization links GitHub before it creates a
-project) or `GITEA` (a local Kinotic's own Git server: no linking). A repository's web page
-is `webBaseUrl` + `/` + its `repoFullName`.
+`type` is `GITHUB` once the organization has linked GitHub. Until then it is `GITEA`, the
+system's own Git server, which needs no linking, where the server runs one, as a local Kinotic
+does, and `GITHUB` where it does not, so GitHub has to be linked before a project is created.
+A GitHub repository's web page is `webBaseUrl` + `/` + its `repoFullName`; `webBaseUrl` is
+null for `GITEA`, whose repositories have no web page to link to. An existing project's host
+is its own `repoHost`.
 
 ### `Project Service Create Project If Not Exist`
 
@@ -331,19 +337,16 @@ The single argument key is exactly `project`:
 - `applicationId` and `name` are required. A supplied `id` is used as given; left unset
   the server derives `<applicationId>-<slugified name>` (`inventory-app-inventory-app`).
   Pass `<applicationId>-main` so an application's default project is its `main` project.
-- Default `name` to the application's name, not `main`; use a distinct name agreed with
-  the user if the repository name is taken: the repo is named from the
-  slugified **name**, so naming the project `main` creates a repo called `main` that the
-  next application in the same account collides with.
+- Default `name` to the application's name. It is what people see, and does not affect the
+  repository, which is named after the project's **id**.
 - `organizationId` must match the authenticated organization. Missing or mismatched
   values fail before repository provisioning with `Cannot create a project of
   organization '<x>' while authenticated as organization '<y>'` (a missing value is
   rendered as `null`). Take it from the Application result. Correct the value and retry;
   this validation failure creates no repository.
-- The repository is named after the slugified project **name** (truncated to
-  100 chars), created under the account holding the GitHub App installation, or on a
-  local Kinotic under the organization's id — record `repoFullName` from the result rather
-  than deriving it.
+- The repository is named after the project's **id** (truncated to 100 chars), created under
+  the account holding the GitHub App installation, or on Gitea under the organization's id —
+  record `repoFullName` from the result rather than deriving it.
 - `sourceOfTruth` accepts only `"TYPESCRIPT"` today (it is not validated server-side).
 - `repoPrivate` controls the repository's visibility at creation.
 
@@ -352,7 +355,7 @@ Result (Project) — fields beyond the input:
 ```json
 {
   "id": "inventory-app-main",
-  "repoFullName": "acme-gh-org/inventory-app",
+  "repoFullName": "acme-gh-org/inventory-app-main",
   "repoId": 123456789,
   "repoDefaultBranch": "main",
   "repoConnectionStatus": "CONNECTED",
@@ -371,15 +374,16 @@ Result (Project) — fields beyond the input:
 Errors:
 
 - `"GitHub is not linked for this organization. Link GitHub before creating a project."`
-  (`GITHUB` only) — the organization has no GitHub App installation. The user links GitHub in the
+  (only on a
+  server that runs no Gitea) — the organization has no GitHub App installation. The user links GitHub in the
   Kinotic OS portal (Organization settings → Integrations → GitHub → Link GitHub), then
   the same call is re-run.
 - `"A repository named '<name>' already exists in the GitHub account '<owner>' …"` — the
-  slugified project name is taken on the host by a repository that is not this project's
-  (another application's project of the same name, or one left by an earlier failed
-  creation or by a deleted project). Establish ownership and impact first. Leave another
-  project's repository intact and choose a distinct project name with the user; the name
-  may differ from the application name. Never delete a conflicting repository yourself.
+  project's id is taken on GitHub by a repository that is not this project's (one of the
+  account's own, or one left by an earlier failed creation or by a deleted project).
+  Establish ownership and impact first. Leave the repository intact and choose a different
+  project **id** with the user; another name with the same id collides again. Never delete a
+  conflicting repository yourself.
 - `"Project for id <id> already exists"` — the id is taken by a project that did not match
   the lookup; report it to the user.
 
@@ -494,7 +498,7 @@ match.
 Arguments:
 
 ```json
-{ "repoFullName": "acme-gh-org/inventory-app" }
+{ "repoFullName": "acme-gh-org/inventory-app-main" }
 ```
 
 ## JobMonitoringService and LogService
@@ -513,6 +517,8 @@ shows it as:
 ```json
 { "kind": "workloadLog", "data": { "workloadId": "wl-…" } }
 ```
+
+A step still running when the run failed or was cancelled has the `status` `CANCELLED`.
 
 The SBOM step's `kind` is `sbomGeneration`, with `workloadId` and `generated`. Fails when
 the run does not exist or belongs to another organization.
@@ -545,7 +551,7 @@ Result (WorkloadLogPage):
 The lines come oldest first, and the first page holds the run's last lines. `stream` is
 `STDOUT`, `STDERR` or null when the node does not record it. `text` has no terminal styling
 and is cut to 2,000 characters. Pass `before` back to read the lines before the page; it is
-null once the page reaches the start of the run. A workload's log is kept for 30 days after
+null once the page reaches the start of the run. A workload's log is kept for 7 days after
 its run ended. Fails with `Access denied` for a workload of another organization, or for one
 that does not exist or is no longer kept.
 
@@ -570,7 +576,7 @@ Result (ProjectRepoToken):
 {
   "token": "…",
   "expiresAt": "2026-07-29T01:00:00.000Z",
-  "cloneUrl": "https://github.com/acme-gh-org/inventory-app.git",
+  "cloneUrl": "https://github.com/acme-gh-org/inventory-app-main.git",
   "defaultBranch": "main"
 }
 ```
