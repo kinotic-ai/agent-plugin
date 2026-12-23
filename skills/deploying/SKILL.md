@@ -200,7 +200,8 @@ Each microservice and each UI has a deployment record of its own, in the same `s
   `allowedHosts` (the hosts its running VM was started with), `failureMessage` and
   `restartAt`. `state.observed.phase` is `DEPLOYED` (the VM runs the
   microservice at `observed.commitSha`) or `FAILED` (`failureMessage` says why).
-  `state.conditions` carries `NODE_UNREACHABLE` while the platform cannot reach the node.
+  `state.conditions` carries
+  `NODE_UNREACHABLE` while the platform cannot reach the node.
   `Microservice Deployment Service Restart` (`{"deploymentId": …}`) runs a microservice in a
   fresh VM from the current deployment.
 - `Ui Deployment Service Find All For Project` lists the project's UIs with the site's
@@ -244,8 +245,8 @@ that differ to the project's, and push again.
    `{"filter": {"projectId": "<id>"}, "pageable": …}` lists the project's runs, each with its
    `status` and `error`, and `Job Monitoring Service Find Job Run` reads one.
 
-A build VM is destroyed when its run ends, but its log stays readable for 7 days after that.
-Later the run keeps its message and steps, and `Log Service Find Workload Log` fails for its VM.
+A build VM is destroyed when its run ends, but its log stays readable for 7 days. After that
+the run keeps its message and steps, and `Log Service Find Workload Log` fails for its VM.
 
 The most common cause is the build gate: generation failed, the server rejected an entity
 change, or a UI build failed. Once the log shows the error, reproduce it locally:
