@@ -38,7 +38,7 @@ other package the latest on npm, or `null` when npm has no such package, which y
 alone. An entry is behind when `newest` is a higher version than the one in `requested`.
 **A `@kinotic-ai/*` entry is behind whenever the two versions differ:** this server's packages are
 versioned `0.0.0-stage.N`, which compares lower than the released `5.0.0-beta.N`, and a project on a
-released version must move to the stage one. `@kinotic-ai/spawn` alone keeps its released version.
+released version must move to the stage one.
 
 The last entries are the `@kinotic-ai/*` packages the project does not ask for, with neither
 `path` nor `requested`. They are not behind, and are there for one purpose: when a skill has you
