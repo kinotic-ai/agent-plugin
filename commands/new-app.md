@@ -10,10 +10,10 @@ server (`kinotic-os`, or `kinotic-local` for a local Kinotic), create the Applic
 the user how people sign in to it and set up the sign-in providers they pick (the skill's
 **Sign-in providers** section), create its first Project, handle repository provisioning (and GitHub linking on Kinotic Cloud),
 clone the repository with a Kinotic token, verify the scaffold, define a first entity, and
-push — then confirm with `Project Service Find Deployment` that the deployment's
+push — then confirm with `Project Service Find Deployment` (`{"projectId": "<project id>"}`) that the deployment's
 `state.observed` reached `RUNNING` at the pushed commit. The scaffold has no microservice;
 when the project has one, check it with `Microservice Deployment Service Find All For
-Project` and report any failureMessage. On Kinotic Cloud, tell the user before
+Project` (the same argument) and report any failureMessage. On Kinotic Cloud, tell the user before
 planning that it is the free beta and what its limits are, as the skill's Step 1 says. If a
 step or a deployment fails with a message about the Kinotic beta cloud, explain the beta
 limits as the skill's **Beta limits** section says.
