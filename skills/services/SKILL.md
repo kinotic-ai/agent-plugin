@@ -12,7 +12,7 @@ description: >
 
 # Kinotic Services
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says. Before the first change to an existing project, bring its packages up to date when that was not done in the last week, as `references/package-updates.md` in the `create-app` skill says.
 
 Every remote call in a Kinotic app — service to service, frontend to backend — goes
 over one STOMP-over-WebSocket connection through the RPC gateway, addressed by zone +
@@ -223,10 +223,9 @@ such as `... covers 10.0.0.0/8, which is not on the public internet`. Fix the en
 push again. A destination inside a private network cannot be reached from a Kinotic Cloud
 microservice at all; tell the user so rather than looking for a workaround.
 
-`allowedHosts` is typed on `KinoticProjectConfig` from `@kinotic-ai/app-api` `5.0.0-beta.5`.
-On an older pin, `bun run type-check` rejects the field: tell the user the project needs
-that version, and set the root `package.json` `catalog` pin to it only when they agree and
-`bun pm view @kinotic-ai/app-api@5.0.0-beta.5 version` shows it is published.
+`allowedHosts` is typed on `KinoticProjectConfig` from `@kinotic-ai/app-api`. When
+`bun run type-check` rejects the field, the project's packages are behind: update them as
+`references/package-updates.md` in the `create-app` skill says.
 
 ## Consuming a service — the proxy pattern
 

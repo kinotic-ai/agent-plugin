@@ -50,7 +50,7 @@ These services carry a type-level `@McpTool`, so **every** function on them is a
 | Title prefix | Service |
 |---|---|
 | `Application Service` | The organization's applications |
-| `Project Service` | Projects, their Git repositories, deployments, deployment history and SBOM (`… Find Deployment`, `… Find Deployment History`, `… Find All Deployment History`, `… Find Dependencies`) |
+| `Project Service` | Projects, their Git repositories, deployments, deployment history and SBOM (`… Find Package Versions`, `… Find Deployment`, `… Find Deployment History`, `… Find All Deployment History`, `… Find Dependencies`) |
 | `Project Repo Credential Service` | Tokens for writing a project's repository |
 | `Tenant Service` | The tenants of the organization's applications |
 | `Owned Oidc Configuration Service` | The organization's own OIDC sign-in providers (`… Find All`, `… Find Managed Providers`, `… Find By Id`, `… Find Callback Url`, `… Save`, `… Delete Client Secret`, `… Copy`, `… Delete By Id`) |
@@ -127,7 +127,7 @@ skills use in full.
 | `Project Service Find All For Application` | `{"applicationId": "inventory-app", "pageable": {"pageNumber": 0, "pageSize": 20}}` |
 | `Project Service Count For Application` | `{"applicationId": "inventory-app"}` |
 | `Project Service Find by GitHub Repo` | `{"repoFullName": "acme-gh-org/inventory-app-main"}` |
-| `Project Service Find Deployment` / `… Find Dependencies` / `… Retry Repo Initialization` / `… Move Repository To Git Hub` | `{"projectId": "inventory-app-main"}` |
+| `Project Service Find Deployment` / `… Find Dependencies` / `… Find Package Versions` / `… Retry Repo Initialization` / `… Move Repository To Git Hub` | `{"projectId": "inventory-app-main"}` |
 | `Project Service Find Deployment History` | `{"projectId": "inventory-app-main", "pageable": {"pageNumber": 0, "pageSize": 20}}` |
 | `Project Service Find All Deployment History` | `{"kinds": ["STATUS_CHANGED"], "pageable": {"pageNumber": 0, "pageSize": 20}}`; `kinds` names at least one of `CONDITION_SET`, `CONDITION_CLEARED`, `STATUS_CHANGED`, `DESIRED_UPDATED`, `DESIRED_RENEWED`, `OBSERVED_REPORTED`, `DELETION_REQUESTED` |
 | `Application Service` and `Project Service` `… Find By Id` / `… Delete By Id` / `… Delete By Id Sync` | `{"id": "inventory-app"}` |
@@ -564,6 +564,12 @@ Read-only. `{"projectId": "inventory-app-main"}` returns the project's SBOM — 
 `bun.lock` installs and which depends on which — or `null` while the project has no SBOM of
 the dependencies its last sync reported (`sbomGenerated` on the deployment record says
 whether it does).
+
+### `Project Service Find Package Versions`
+
+Read-only. `{"projectId": "inventory-app-main"}` returns every npm package the project's
+`package.json` files ask for, each with the `path` of the file, its `name`, the version
+`requested` and the `newest` one. `references/package-updates.md` says what to do with them.
 
 ### `Project Service Move Repository To Git Hub`
 

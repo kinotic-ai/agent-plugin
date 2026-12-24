@@ -16,7 +16,7 @@ description: >
 
 # Frontends and Clients
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says. Before the first change to an existing project, bring its packages up to date when that was not done in the last week, as `references/package-updates.md` in the `create-app` skill says.
 
 Every client — browser SPA, Node client, script — speaks the same STOMP-over-WebSocket
 protocol to the Kinotic RPC gateway. There is no REST layer for application services;
@@ -358,8 +358,8 @@ import { ApplicationLogin } from '@kinotic-ai/app-api'
 export const appLogin = new ApplicationLogin()
 ```
 
-That needs `@kinotic-ai/app-api` 5.0.0-beta.4 or newer. A project whose login is still
-`new ApplicationLogin(serverFromEnv(import.meta.env))` is on an older pin; the 0.7.12 entry of
+A project whose login is still `new ApplicationLogin(serverFromEnv(import.meta.env))` was
+written against an older `@kinotic-ai/app-api`; the 0.7.12 entry of
 `references/upgrades.md` in the `create-app` skill moves it.
 
 | The UI | Calls | What it does |
