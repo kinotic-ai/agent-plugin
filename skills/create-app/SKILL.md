@@ -12,7 +12,7 @@ description: >
 
 # Creating a Kinotic Application
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says. Before the first change to an existing project, bring its packages up to date when that was not done in the last week, as `references/package-updates.md` says.
 
 Follow these steps in order. Exact MCP tool contracts (argument and result JSON shapes,
 error strings) are in `references/mcp-tools.md`. The expected repository layout is in
@@ -386,12 +386,8 @@ Compare the cloned repository against `references/project-scaffold.md`. In short
 workspace with `packages/domain`, an empty `packages/microservices`, `packages/ui`, and a
 `.config/kinotic.config.ts` whose `organizationId` and `applicationId` match Step 1 and whose `projectId` matches Step 2.
 
-Run `bun install`, then `bun run type-check`. Check which `@kinotic-ai/*` versions
-actually resolved (`bun pm ls | grep @kinotic-ai`) — the current SDK line is `5.x`
-(`@kinotic-ai/core` 5.0.0-beta and up, `@kinotic-ai/app-api` alongside it). A
-resolution on the old `4.x` line, or any `@kinotic-ai/os-api`, means the template's
-catalog pins are stale — report that
-to the user rather than working around it. Report any mismatch between the clone and the
+Run `bun install`, then `bun run type-check`. The template's package versions are the ones
+the Kinotic server ships with, so leave them as they are. Report any mismatch between the clone and the
 expected shape to the user instead of silently changing files — the repository contents
 are the source of truth.
 

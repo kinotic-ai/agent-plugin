@@ -13,7 +13,7 @@ description: >
 
 # The User Specific Experience
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says. Before the first change to an existing project, bring its packages up to date when that was not done in the last week, as `references/package-updates.md` in the `create-app` skill says.
 
 The User Specific Experience (U.S.E.) puts the Kinotic assistant inside an application. A
 signed-in application user clicks **Kin**, a chat drawer slides out over the page,
@@ -82,10 +82,10 @@ provider refusing the call, and the server's log has the cause.
 
 ## 3. Add the element to the UI
 
-**Needs** `@kinotic-ai/app-api` `5.0.0-beta.6` or newer. Check the root `package.json`
-`catalog`; when its pin is older, check the registry has the version
-(`bun pm view @kinotic-ai/app-api@5.0.0-beta.6 version`), set the pin to exactly that
-version, and run `bun install`.
+The element and the server change together: with an older `@kinotic-ai/app-api` the chat can
+stop showing the assistant's reply once the user approves an action. Before you add the element,
+or when an existing one misbehaves, bring the project's packages up to date as
+`references/package-updates.md` in the `create-app` skill says, however recently that was done.
 
 Importing the entry point registers the element. Do it once, in the UI's entry file
 (`main.ts`, `main.tsx` or the like):

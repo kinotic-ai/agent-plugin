@@ -12,7 +12,7 @@ description: >
 
 # Entities and Persistence
 
-**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says.
+**Before anything else**, once per session, check for a newer version of this plugin and offer the user the update, as `references/plugin-version.md` in the `create-app` skill says. When the project you are working in was last brought up to an older plugin version, offer the user the upgrades it is missing, as that file says. Whenever you change a Kinotic project's files, stamp the plugin version into its `.config/agent-plugin.json` as that file says. Before the first change to an existing project, bring its packages up to date when that was not done in the last week, as `references/package-updates.md` in the `create-app` skill says.
 
 Kinotic persistence is code-first: entities are plain TypeScript classes with
 decorators, and typed repository classes are generated from them. Exact decorator
@@ -63,7 +63,9 @@ Rules:
   required in the entity's schema, so check required fields in the app's own code. Leave
   `validate: false` in `.config/kinotic.config.ts`: `true` checks no decorators, it makes
   the repository send only the properties the entity class declares, and it loses the entries
-  of a `Record` property.
+  of a `Record` property. The setting is written into `<Entity>Repository` when it is first
+  generated, so for a repository generated with `true`, also change `super(true, …)` to
+  `super(false, …)` in that class; regenerating leaves it as it is.
 - Browsers cannot parse the decorators, so a UI that uses an entity class as a value
   (`new Todo()`) has its build tool compile them: Rsbuild does on its own, and Vite with a
   plugin in its `vite.config.ts`. The `frontend` skill has each.

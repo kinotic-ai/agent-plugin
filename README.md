@@ -183,6 +183,10 @@ file that moved, a dependency that is gone), add an entry for it to
 changes, how to detect a project that still needs it, the steps, and how to verify them.
 Without an entry, projects created before the change keep the old shape.
 
+The skills name no package version. A new project gets its versions from the project template,
+and `skills/create-app/references/package-updates.md` has the agent keep every package of an
+existing project current, so a skill describes what the newest packages do.
+
 ## End-to-end test checklist (maintainers)
 
 Requires a running Kinotic OS (`kinotic-server`), a test GitHub org with the Kinotic
