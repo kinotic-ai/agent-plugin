@@ -423,6 +423,11 @@ are the source of truth.
    skill. Publication is what creates the entity's storage, and it makes the definition
    additive-only from then on — see `entities-and-persistence` before reshaping it.
 
+6. **Have the user grant its users a role.** Until one is granted, everyone who signs in to the
+   application is refused every entity call with `Not authorized`. No MCP tool makes the grant:
+   ask the user to make it in the portal, as **Who may read and write** in the
+   `entities-and-persistence` skill says, and do it before testing the UI as a user.
+
 From here, hand off to the other kinotic skills: entity modeling and persistence →
 `entities-and-persistence`; business logic and APIs → `services`; UI and client
 connections → `frontend`; the Kinotic assistant inside the app → `user-specific-experience`;

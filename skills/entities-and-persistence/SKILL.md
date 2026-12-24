@@ -265,6 +265,35 @@ carry real weight:
 
 Grammar: <https://kinotic.ai/apps/reference/migration-sql-grammar>.
 
+## Who may read and write — roles
+
+Every repository call a user's client makes is checked, for `NONE` and `SHARED` entities alike. **A new
+user holds no role, so every call fails with `Not authorized` until one is granted.** Multi-tenancy
+decides which rows a user can reach; roles decide what the user may do with them.
+
+Every user joins the application's **default group**, so a role granted to that group is what all users
+start with:
+
+| Wanted | Grant to the default group |
+|---|---|
+| Every user reads and writes their own tenant's rows | `entity_definition.editor`, on the application |
+| Every user reads and writes, and deletes | `entity_definition.admin`, on the application |
+| Every user reads one entity and writes none | `entity_definition.viewer`, on that entity definition |
+
+An application created before Kinotic checked requests is the exception: its default group already holds
+`entity_definition.admin`, so its users read, write and delete until that grant is revoked.
+
+`editor` does not include deleting. **You cannot make the grant: no MCP tool does.** Once the first
+deployment is running, ask the user to open the application in the portal, then **Application access** →
+**Groups**, and grant the role to the default group. Say which role the app needs and why, and ask before
+choosing one that lets users delete or write data they share. Roles of the application's own are defined
+on the **Roles** page there.
+
+A microservice reads and writes every entity in any tenant, so a service must check what its caller may
+do before acting for it: see **Authorization** in the `services` skill.
+
+Details: <https://kinotic.ai/apps/security/authorization>.
+
 ## Multi-tenancy — deciding whether users share data
 
 **Data is shared between all users by default.** If an app's users should each see only

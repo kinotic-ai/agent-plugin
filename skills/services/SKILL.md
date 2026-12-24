@@ -1,7 +1,8 @@
 ---
 name: services
 description: >
-  How to write and call Kinotic services: publish TypeScript classes with @Publish,
+  How to write and call Kinotic services: publish TypeScript classes with @Publish, declare
+  who may call them with @AuthzResource, @AuthzCheck and @AuthzUnchecked,
   version and zone addressing (app.<org>.<app>, app-api, management-api), consuming
   services through hand-written service proxies with invoke and invokeStream, streaming
   results as RxJS Observables, and the organization scope a service host must connect
@@ -25,8 +26,9 @@ A plain class becomes remotely callable with `@Publish` — without it, the clas
 never registered and proxies cannot reach it:
 
 ```typescript
-import { Publish, Version } from '@kinotic-ai/core'
+import { AuthzUnchecked, Publish, Version } from '@kinotic-ai/core'
 
+@AuthzUnchecked // any signed-in user may call it; see Authorization below
 @Publish('com.example')
 @Version('1.0.0')
 export class GreetingService {
@@ -57,6 +59,50 @@ application's Machines page — can call services and use entity repositories, b
 never host one. The deployment provisions its runtime workload an organization-scope
 machine identity for exactly this reason, which is why **pushing is how you run your
 services** (see the `deploying` skill).
+
+## Authorization — every service declares it
+
+The gateway checks each request against what the service declares, and **every `@Publish` class must
+declare `@AuthzResource` or `@AuthzUnchecked`**. A deployment syncs with `--requireAuthz`, so a class
+with neither fails the deployment. Check before pushing with `bun run generate --requireAuthz`.
+
+```typescript
+import { AuthzCheck, AuthzResource, Publish } from '@kinotic-ai/core'
+
+@AuthzResource({ resourceType: 'report', parent: 'tenant' })
+@Publish('com.example')
+export class ReportService {
+    async findById(id: string): Promise<Report> { /* ... */ }      // report_can_read
+    async findReports(): Promise<Report[]> { /* ... */ }           // report_can_read
+
+    @AuthzCheck({ permission: 'can_generate' })
+    async generate(reportId: string): Promise<void> { /* ... */ }  // report_can_generate
+}
+```
+
+- **`@AuthzResource`** names the resource type the class acts on, a single lowercase identifier. Each
+  function's permission is derived from the first word of its name: `find`, `get`, `count`, `search` and
+  `list` need `can_read`; `create`, `save`, `update` and `set` need `can_edit`; `delete` and `remove` need
+  `can_delete`. The type gets the roles `report.viewer`,
+  `report.editor` and `report.admin`; `roles: [{ id: 'report.publisher', permissions: ['can_generate'] }]`
+  adds one of its own.
+- **`@AuthzCheck`** on a function states what its name does not say. A function whose name derives no
+  permission and that declares none fails the service's registration.
+- **`@AuthzUnchecked`** on a function, or on a class with no `@AuthzResource`, serves it with no check
+  to any caller the zone admits, every signed-in user of the application included. Use it only for
+  what every such caller may do, and tell the user when you do. Never add it to get past an error.
+- A class cannot carry both `@AuthzResource` and `@AuthzUnchecked`, nor a function both `@AuthzCheck`
+  and `@AuthzUnchecked`. The declarations are read from the source, so write them as literals: no
+  spread, shorthand property or variable.
+- **The check is on the caller's tenant, not on the one report.** Passing it means the caller may read
+  reports in its tenant. The service itself must return and change only that tenant's rows: take the
+  tenant from the caller's participant (`@Context`), never from an argument.
+
+A user holds no permission until a role is granted to them, so a call fails with `Not authorized`
+until then: see **Who may read and write** in the `entities-and-persistence` skill for how the user
+grants one. A microservice's own calls to the application's entities are not limited by these roles.
+
+Details: <https://kinotic.ai/apps/security/authorization>.
 
 ## The entry point
 

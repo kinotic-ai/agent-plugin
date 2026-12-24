@@ -105,6 +105,6 @@ generated with `true`, change the config and the subclass's `super(true, …)` t
 
 ## Deliberately not covered
 
-`Policy`, `Role`, and `EntityServiceDecorators` exist as exports but the authorization
-engine that would enforce them is not implemented — do not use them or present them to
-users as working features.
+`Policy`, `Role`, and `EntityServiceDecorators` exist as exports but nothing enforces them —
+do not use them or present them to users as working features. Access to entities is granted
+with roles: see **Who may read and write** in this skill's `SKILL.md`.
