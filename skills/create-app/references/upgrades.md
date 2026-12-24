@@ -49,7 +49,7 @@ alongside the email and password form.
    for any other key.
 2. Each `/signup` page does the same with the methods whose `signUp` is true, as that
    skill's **The sign-up page** says.
-3. Call `Application Service Get Login Methods` for the application. When it is empty, tell
+3. Call `Application Service Get Login Methods` with `{"applicationId": "<id>"}`. When it is empty, tell
    the user nobody can sign in at the application's own login yet (a tenant's site may still
    offer the tenant's own providers) and offer to set up sign-in, as the **Sign-in
    providers** section of the `create-app` skill says.

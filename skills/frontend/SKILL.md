@@ -526,7 +526,7 @@ is fine, with a plain "Sign in with <name>" (or, on `/signup`, "Sign up with <na
 for any key the UI has no icon for.
 
 1. To see what the login offers while building, call the MCP tool whose description begins
-   with `Application Service Get Login Methods`, with `{"applicationId": "..."}` (Kinotic
+   with `Application Service Get Login Methods`, with `{"applicationId": "<application id>"}` (Kinotic
    MCP tool names are opaque hashes; match on the description). It answers
    `[{configurationId, type, name, provider, signUp}]` in presentation order. A `PASSWORD`
    entry is the email and password form; an `OIDC` entry is a provider button. `signUp`
