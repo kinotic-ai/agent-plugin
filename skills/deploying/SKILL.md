@@ -62,8 +62,10 @@ adding one is adding a package — there is no registry to update:
   Each gets its own workload, so a second microservice really does run. The scaffold ships
   none; the `services` skill says when and how to add one. On Kinotic Cloud's beta an
   application can deploy only one microservice across all of its projects: a commit that
-  would give it a second is not deployed: the deployment fails with a `failureMessage`
-  about the beta cloud before anything of the commit is deployed. Explain it as the `create-app` skill's **Beta limits** section says: a limit of the free
+  would give it a second fails its deployment with a `failureMessage` about the beta cloud,
+  before any new VM is started or UI published. The sync has already run by then, so its
+  entity changes and migrations are applied and a running microservice restarts onto the
+  commit. Explain it as the `create-app` skill's **Beta limits** section says: a limit of the free
   beta plan, not a broken build.
 - A UI is a directory directly under `packages/ui` whose `package.json` declares a `build`
   script. It must honor the UI build contract (`frontend` skill) or it publishes assets
@@ -133,11 +135,11 @@ Consequences worth stating to a user:
   wait that doubles with each failure since the last deployment, from thirty seconds to ten
   minutes (`restartAt` on the microservice's deployment says when). A new push or a restart
   starts it again at once.
-- An artifact that disappears from a commit is marked **orphaned**, not deleted: its
-  workload keeps running and its site keeps serving. One that comes back is adopted rather
-  than re-provisioned. Removing it for real is a console action. An orphaned microservice's
-  VM keeps the `allowedHosts` it started with, so a commit that drops the microservice and a
-  host together leaves that host reachable from it until the deployment is removed in the console.
+- **A microservice that disappears from a commit is removed by that commit's deployment**: its
+  VM is stopped and its machine identity, deployment and logs are deleted. A commit that brings
+  it back deploys it as a new one. A UI that disappears is marked **orphaned** instead: its site
+  keeps serving, a commit that brings it back adopts the site, and removing it for real is a
+  console action.
 - **The build gate does not type-check microservice code.** The sync step generates from the
   entity sources and builds the UIs; a microservice is executed by Bun without type-checking.
   A type error may still run. Inspect the microservice deployment for runtime failures;
@@ -197,8 +199,8 @@ Each microservice and each UI has a deployment record of its own, in the same `s
   project's microservices with `workloadId`, `machineIdentityId`, `entryPoint`,
   `allowedHosts` (the hosts its running VM was started with), `failureMessage` and
   `restartAt`. `state.observed.phase` is `DEPLOYED` (the VM runs the
-  microservice at `observed.commitSha`), `FAILED` (`failureMessage` says why) or `ORPHANED`
-  (the last commit dropped it; the VM keeps running). `state.conditions` carries
+  microservice at `observed.commitSha`) or `FAILED` (`failureMessage` says why).
+  `state.conditions` carries
   `NODE_UNREACHABLE` while the platform cannot reach the node.
   `Microservice Deployment Service Restart` (`{"deploymentId": "<the record's id>"}`) runs a microservice in a
   fresh VM from the current deployment.

@@ -37,11 +37,13 @@ export class GreetingService {
 ```
 
 `@Publish(namespace?, name?, advertise?)` — `name` defaults to the class name;
-`advertise: true` additionally lists the service in the Service Directory (publishing
-alone makes it callable but unlisted).
+`advertise: true` offers the service to the views the application's Kin assistant builds. A
+service is entered in the Service Directory when its generated definition is imported
+(**Parameter and return types** below), advertised or not; without a definition, `advertise`
+has no effect.
 
-**Hosting a service requires ORGANIZATION scope.** This is the rule that silently
-breaks a service that otherwise looks correct. The gateway derives what a connection
+**Hosting a service requires ORGANIZATION scope.** This is the rule that ends
+the connection of a service that otherwise looks correct. The gateway derives what a connection
 may do from its participant scope, and only an organization participant may *subscribe*
 — which is what hosting a `@Publish` class is:
 
@@ -134,7 +136,9 @@ itself (conventionally from the `kinotic.zone` field in `package.json`:
 
 Other service decorators (from `@kinotic-ai/core`):
 
-- `@Version('1.0.0')` — semantic version pinning; callers can address `#<version>`.
+- `@Version('1.0.0')` — records the service's version (`X.Y.Z`) in the Service Directory. It
+  does not affect routing: calls reach the service whatever its version, so never put
+  `#<version>` in a proxy's address.
 - `@Scope` — on a getter/method supplying an instance id, to route calls to one
   specific instance of a service (e.g. per-node or per-device).
 - `@ScopeOptional` — on a method of a scoped service that any instance may answer.
@@ -213,9 +217,6 @@ const config: KinoticProjectConfig = {
   reaches nothing there.
 - Changing the list takes effect on the next push to the default branch: the
   microservice's VM is replaced by one started with the new list (`deploying` skill).
-  A microservice that is orphaned, by the same commit or an earlier one, is not replaced,
-  and its VM keeps the old list; to revoke a host from it, remove its deployment in the
-  console.
 
 A refused entry fails the deployment with a `failureMessage` that names the entry and why,
 such as `... covers 10.0.0.0/8, which is not on the public internet`. Fix the entry and
@@ -261,7 +262,7 @@ export class NotificationService implements INotificationService {
 
 The address string is load-bearing: `<zone>~<namespace>.<ClassName>` — the `~` (tilde)
 delimits the zone from the qualified name; a dotted address collapses the zone into the
-resource name and routes nowhere. The zones:
+resource name and carries no zone. The zones:
 
 | Zone | Contains |
 |---|---|
@@ -271,9 +272,10 @@ resource name and routes nowhere. The zones:
 | `system-api` | The system's own services (system participants only) |
 
 An address without a `~` carries no zone at all and is reachable only by system
-participants — never what an application wants. The gateway validates the zone on every
-send against the authenticated participant — a wrong zone routes nowhere and can never
-cross into another application.
+participants — never what an application wants. The gateway validates the zone of every
+send and subscribe against the authenticated participant, so a wrong zone can never cross
+into another application: the gateway answers it with an error and **closes the connection**,
+which the client does not reopen, and calls in flight fail with `Connection lost`.
 Addressing spec: <https://kinotic.ai/platform/reference/cri-format>.
 
 ## Streaming

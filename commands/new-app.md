@@ -8,7 +8,7 @@ Create a new Kinotic application by following the workflow in the kinotic `creat
 skill exactly: help the user sign up for Kinotic OS (or sign in) and connect its MCP
 server (`kinotic-os`, or `kinotic-local` for a local Kinotic), create the Application, ask
 the user how people sign in to it and set up the sign-in providers they pick (the skill's
-**Sign-in providers** section), create its first Project, handle repository provisioning (and GitHub linking on Kinotic Cloud),
+**Sign-in providers** section), create its first Project, handle repository provisioning (and GitHub linking where the server needs it),
 clone the repository with a Kinotic token, verify the scaffold, define a first entity, and
 push — then confirm with `Project Service Find Deployment` (`{"projectId": "<project id>"}`) that the deployment's
 `state.observed` reached `RUNNING` at the pushed commit. The scaffold has no microservice;

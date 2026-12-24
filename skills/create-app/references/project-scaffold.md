@@ -190,8 +190,8 @@ Its `package.json` declares `"sideEffects": false`, so a UI bundle that uses ent
 as types drops the decorated entity classes. Its `exports` map lists the source conditions (`development`, `bun`) ahead
 of the `dist` fallbacks, so inside the repository the package resolves to its TypeScript
 source and type-checks and runs without a prior build. Consumers installing it from a
-registry get the built `dist/` output instead. `bunup.config.ts` keeps that map in sync
-and must be edited by hand if a new workspace package is added.
+registry get the built `dist/` output instead. `bunup.config.ts` keeps that map in sync;
+it needs an entry only for a new library package beside `domain`, directly under `packages/`.
 
 ## Adding a UI package
 
