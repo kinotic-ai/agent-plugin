@@ -2,7 +2,7 @@
 name: create-app
 description: >
   Set up a new Kinotic application end to end: authenticate with Kinotic OS through the
-  kinotic-os MCP server (signing up if needed), create the Application and Project with
+  kinotic-stage MCP server (signing up if needed), create the Application and Project with
   the Kinotic MCP tools, set up the sign-in providers the user picks for the app's login, wait for the project's Git repository to be provisioned from the
   template, clone it with a token Kinotic issues, and verify the scaffold. Use when
   the user wants to create, start, bootstrap, or set up a new Kinotic app or project,
@@ -33,7 +33,7 @@ remembered name, and never parse the hash. `references/mcp-tools.md` documents e
 by title, and its **Every tool's arguments** table shows a valid call of each: send exactly
 those keys, with the values of the task at hand.
 
-**More than one Kinotic OS server can be connected**, such as the plugin's `kinotic-os` and a
+**More than one Kinotic OS server can be connected**, such as the plugin's `kinotic-stage` and a
 local Kinotic's `kinotic-local`. They offer the same tool titles but are different servers
 holding different organizations, applications and projects, so every tool call of a workflow
 goes to the one server the work belongs to — never create an application on one and its
@@ -53,7 +53,7 @@ its `repoFullName` is the one in the clone's origin URL.
 
 ## Step 0 — Sign up or sign in to Kinotic OS
 
-Check whether the kinotic-os MCP tools are available — look for tools whose
+Check whether the kinotic-stage MCP tools are available — look for tools whose
 descriptions start with `Application Service` / `Project Service` (e.g.
 `Application Service Create Application If Not Exist`). If they are present, the user
 is already connected — skip to Step 1.
@@ -61,20 +61,20 @@ is already connected — skip to Step 1.
 If the host defers MCP tools, search its tool catalog for the full service/title words
 before deciding tools are missing. If no Kinotic tools can be discovered, check whether
 the server is configured, enabled and authenticated; an unavailable server or startup delay
-can also leave tools absent. The plugin's own server is named `kinotic-os`; a manually added server carries the
+can also leave tools absent. The plugin's own server is named `kinotic-stage`; a manually added server carries the
 name it was given (`kinotic-os-test` in the README's example) — the steps below say
-`kinotic-os`; substitute that name. Ask whether they already have a Kinotic OS account, then walk them through the
+`kinotic-stage`; substitute that name. Ask whether they already have a Kinotic OS account, then walk them through the
 matching path — the whole flow happens in their browser, so narrate what they will see:
 
 1. Tell the user to start the server's sign-in from their coding agent:
-   - **Claude Code** — run `/mcp`, select `kinotic-os`, and authenticate.
+   - **Claude Code** — run `/mcp`, select `kinotic-stage`, and authenticate.
    - **Codex** — installing the plugin prompts for sign-in; to sign in again, run
-     `codex mcp login kinotic-os` in a terminal.
-   - **Grok Build** — run `/mcps`, select `kinotic-os`, and press `i` to authenticate.
+     `codex mcp login kinotic-stage` in a terminal.
+   - **Grok Build** — run `/mcps`, select `kinotic-stage`, and press `i` to authenticate.
 
    A browser opens on the Kinotic OS **portal** login page — the one with a "New to Kinotic?
    **Sign up**" link. The plugin targets Kinotic Cloud
-   (`https://api.kinotic.ai/mcp`, portal `https://portal.kinotic.ai`); for a
+   (`https://stage-api.kinotic.ai/mcp`, portal `https://stage-portal.kinotic.ai`); for a
    different Kinotic OS see "Other servers" below.
 2. **Existing account** — sign in, then on the consent screen ("Authorize …", with a
    "Verified as <host>" line) click **Approve**. **Deny** is a real decision that
@@ -99,7 +99,7 @@ matching path — the whole flow happens in their browser, so narrate what they 
      screen — the authorization request is not resumed. Tell the user to go back to
      their coding agent and start the sign-in again; now signed in, they land directly
      on the consent screen — click **Approve**.
-4. Back in the coding agent, confirm the kinotic-os tools are now available before moving on.
+4. Back in the coding agent, confirm the kinotic-stage tools are now available before moving on.
 
 If tools still do not appear right after a server restart, wait and retry: the service
 directory publishes tools shortly after startup, not instantly.
@@ -125,7 +125,7 @@ server — the tools work the same from either:
 **A local Kinotic** (`kinotic local up`) is added this way as `kinotic-local`, at
 `http://localhost:58503/mcp`; the portal's Onboarding page shows the command. Its portal at
 `http://localhost:9090` signs up with an email and a password, with no GitHub. The
-plugin's own `kinotic-os` server stays beside it, authenticated or not as the user also uses
+plugin's own `kinotic-stage` server stays beside it, authenticated or not as the user also uses
 Kinotic Cloud; with both connected, choose the server as described above.
 
 Two settings on that server gate this. The server must list the coding agent's
@@ -142,7 +142,7 @@ either looks like "the server never appeared" after OAuth.
 ## Step 1 — Create the Application
 
 0. **On Kinotic Cloud, say up front that it is the free beta.** When the user builds on
-   Kinotic Cloud (the `kinotic-os` MCP server), tell them before planning anything that
+   Kinotic Cloud (the `kinotic-stage` MCP server), tell them before planning anything that
    Kinotic Cloud is free while it is in beta, with the limits under **Beta limits** below,
    and that when Kinotic Cloud launches, paid plans will let them scale well beyond them.
    Plan within them

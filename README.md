@@ -1,5 +1,10 @@
 # Kinotic Agent Plugin
 
+> **This is the stage plugin.** It connects to Kinotic's stage environment
+> (`https://stage-api.kinotic.ai/mcp`) and describes features that are not released. It is the
+> `stage` branch, which is never merged into `main`; use the plugin on
+> [`main`](https://github.com/kinotic-ai/agent-plugin) to build an application on Kinotic Cloud.
+
 Build [Kinotic](https://kinotic.ai) applications with Claude Code, OpenAI's Codex, or xAI's
 Grok Build. The plugin connects the coding agent to Kinotic OS through the platform's MCP
 server and teaches it the Kinotic programming model, so a user can go from nothing to a
@@ -7,7 +12,7 @@ working application: sign up, create an Application and Project (Kinotic OS prov
 Git repository), and develop entities, services, and frontends.
 
 One repository serves every host from the same `skills/` and `commands/`; each host reads
-its own manifest, which declares the `kinotic-os` MCP server:
+its own manifest, which declares the `kinotic-stage` MCP server:
 
 | Host | Manifest |
 |---|---|
@@ -26,15 +31,15 @@ a root `.mcp.json` in addition to its manifest.
 **Claude Code**
 
 ```
-/plugin marketplace add kinotic-ai/agent-plugin
-/plugin install kinotic@kinotic
+/plugin marketplace add kinotic-ai/agent-plugin@stage
+/plugin install kinotic-stage@kinotic-stage
 ```
 
 **Codex** (CLI, IDE extension, and the ChatGPT desktop app)
 
 ```
-codex plugin marketplace add kinotic-ai/agent-plugin
-codex plugin add kinotic@kinotic
+codex plugin marketplace add kinotic-ai/agent-plugin@stage
+codex plugin add kinotic-stage@kinotic-stage
 ```
 
 In the ChatGPT desktop app, the marketplace then appears as a source in the Plugins
@@ -43,7 +48,8 @@ Directory, where the plugin can be installed instead of running `codex plugin ad
 **Grok Build**
 
 ```
-grok plugin install kinotic-ai/agent-plugin --trust
+git clone --branch stage https://github.com/kinotic-ai/agent-plugin.git ~/.kinotic/agent-plugin-stage
+grok plugin install ~/.kinotic/agent-plugin-stage --trust
 ```
 
 For local development, install from a checkout path instead
@@ -54,7 +60,7 @@ For local development, install from a checkout path instead
 **ChatGPT, Grok, and Grok Bot**
 
 The chat apps connect to the Kinotic OS MCP server directly and get its tools without the
-plugin's skills. Add `https://api.kinotic.ai/mcp` as a custom MCP server:
+plugin's skills. Add `https://stage-api.kinotic.ai/mcp` as a custom MCP server:
 
 - **ChatGPT** — [chatgpt.com/plugins](https://chatgpt.com/plugins) → **+** → **Add custom
   MCP server**.
@@ -65,8 +71,8 @@ plugin's skills. Add `https://api.kinotic.ai/mcp` as a custom MCP server:
 
 ## Configuration
 
-The plugin connects to Kinotic Cloud (`https://api.kinotic.ai/mcp`; its
-portal is `https://portal.kinotic.ai`). The URL is a literal on purpose: the Claude
+The plugin connects to Kinotic Cloud (`https://stage-api.kinotic.ai/mcp`; its
+portal is `https://stage-portal.kinotic.ai`). The URL is a literal on purpose: the Claude
 desktop app interpolates neither `${user_config.*}` plugin settings nor `${VAR:-default}`
 env syntax — both reach its connector dialog as the raw placeholder and fail validation
 (and `${user_config.*}` also has open Claude Code bugs: anthropics/claude-code#51573,
@@ -106,17 +112,17 @@ re-add them. And when its OAuth surface is reached at a different host than
 `kinotic.managementServer.issuerBaseUrl`; a plain localhost server needs nothing. Missing
 either makes OAuth fail as if the server never appeared.
 
-After installing, sign in to the Kinotic OS server (`kinotic-os`, or the name you gave a
+After installing, sign in to the Kinotic OS server (`kinotic-stage`, or the name you gave a
 manually added one such as `kinotic-os-test`). In Claude Code, run `/mcp`, select the
 server, and authenticate. Codex prompts for sign-in when the plugin is installed; run
-`codex mcp login kinotic-os` to sign in again. In Grok Build, run `/mcps`, select the
+`codex mcp login kinotic-stage` to sign in again. In Grok Build, run `/mcps`, select the
 server, and press `i`. The browser opens the Kinotic OS OAuth
 flow — sign up from the login page if you have no account, then approve the consent
 screen. The coding agent stores and refreshes the token automatically.
 
 A local Kinotic, started with `kinotic local up`, is added the same way as `kinotic-local`
 (`claude mcp add -s user --transport http kinotic-local http://localhost:58503/mcp`); its
-portal's Onboarding page shows the command. Authenticate `kinotic-local`, and `kinotic-os` too
+portal's Onboarding page shows the command. Authenticate `kinotic-local`, and `kinotic-stage` too
 if you also work on Kinotic Cloud: with both connected, the skills work against the server
 that holds a project, and ask which one to create a new application on. A local Kinotic
 keeps projects' repositories on its own Git server rather than GitHub, and the skills clone
@@ -126,14 +132,14 @@ and push with a token Kinotic issues on either.
 
 | Component | Purpose |
 |---|---|
-| `kinotic-os` MCP server | Remote streamable-HTTP MCP endpoint exposing Kinotic OS platform tools (application/project creation, project lookup, deployment status) secured by OAuth 2.1 |
+| `kinotic-stage` MCP server | Remote streamable-HTTP MCP endpoint exposing Kinotic OS platform tools (application/project creation, project lookup, deployment status) secured by OAuth 2.1 |
 | `create-app` skill | End-to-end onboarding: sign up or sign in to Kinotic OS, create the Application, set up the sign-in providers the user picks, create its first Project, handle repo provisioning (and GitHub linking where the server needs it), clone and push with a Kinotic-issued token, verify the scaffold, first entity and first push |
 | `entities-and-persistence` skill | Entity classes and decorators, `bun run generate`, repository API, named queries, migrations, multi-tenancy |
 | `services` skill | Publishing services with `@Publish`, zones and addressing, the organization scope a service host needs, service proxies, streaming |
 | `frontend` skill | How the UI resolves the server URL, the UI build contract every published UI must honor, connecting browser and Node clients, authentication recipes, application users and OIDC, calling services from the UI |
 | `user-specific-experience` skill | Offering the Kinotic assistant in an app: asking the app builder whether they want it, turning it on for the application, and adding the `kinotic-use` element (the "Kin" button and its chat drawer) where the builder wants it |
 | `deploying` skill | Project SBOMs and informational vulnerability alerts; push-to-deploy: what the platform actually runs, the deployment job, checking status with `Project Service Find Deployment`, diagnosing failures, machine identities, what can be run locally |
-| `new-app` command | Deterministic entry point that runs the create-app workflow: `/kinotic:new-app` in Claude Code, `/new-app` in Grok Build; Codex offers `create-app` as the plugin's setup skill |
+| `new-app` command | Deterministic entry point that runs the create-app workflow: `/kinotic-stage:new-app` in Claude Code, `/new-app` in Grok Build; Codex offers `create-app` as the plugin's setup skill |
 
 ## How a Kinotic app fits together
 
@@ -162,8 +168,8 @@ Three consequences shape every skill in this plugin:
 
 
 Kinotic OS mints MCP tool names as opaque base-36 hashes (≤ 25 chars of `[0-9a-z]`),
-so Claude Code permission names look like `mcp__plugin_kinotic_kinotic-os__5nwldv2gqljeygvmd1ywjl2z7`
-— grant with a wildcard (`mcp__plugin_kinotic_kinotic-os__*`) rather than per-tool
+so Claude Code permission names look like `mcp__plugin_kinotic-stage_kinotic-stage__5nwldv2gqljeygvmd1ywjl2z7`
+— grant with a wildcard (`mcp__plugin_kinotic-stage_kinotic-stage__*`) rather than per-tool
 literals. Each tool's description begins with its title (`Application Service Count: …`),
 which is how the skills tell tools apart.
 
@@ -203,7 +209,7 @@ Run it in Claude Code, Codex, and Grok Build.
 2. `/mcp` → `kinotic-os-test`, `codex mcp login kinotic-os-test`, or Grok's `/mcps` →
    `kinotic-os-test` → `i` → complete the OAuth flow, including one pass as a brand-new
    signup.
-3. Ask the agent to create an app (or run `/kinotic:new-app TestApp`, `/new-app TestApp` in
+3. Ask the agent to create an app (or run `/kinotic-stage:new-app TestApp`, `/new-app TestApp` in
    Grok Build):
    - Application and Project created; correct ids recorded.
    - With GitHub unlinked, on a server that runs no Gitea: the "GitHub is not linked" error is surfaced with dashboard

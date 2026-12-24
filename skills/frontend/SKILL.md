@@ -63,7 +63,7 @@ variable only in a Node or Bun process, so in a browser it does nothing, and the
 goes to the page's own site instead of Kinotic.
 
 The session cookie is `SameSite=Lax`, which is sent whenever the API and the site share a
-site, as an application's API host and its sites do: both under `kinotic.io` on Kinotic Cloud
+site, as an application's API host and its sites do: both under `stage.kinotic.io` on Kinotic's stage
 (the API host `<organizationId>--<applicationId>.apps-api.<zone>`, the sites
 `<applicationId>--<uiName>.<organizationId>.<zone>`; `kinotic.ai` holds only the platform's
 own hosts), and both under `kinotic.localhost` on a local Kinotic. A published UI therefore
@@ -78,7 +78,7 @@ API domain, as three variables:
 
 | Variable | Value | Meaning |
 |---|---|---|
-| `KINOTIC_HOST` | e.g. `acme--orders.apps-api.kinotic.io` | The host the UI connects to Kinotic on from the browser |
+| `KINOTIC_HOST` | e.g. `acme--orders.apps-api.stage.kinotic.io` | The host the UI connects to Kinotic on from the browser |
 | `KINOTIC_PORT` | e.g. `443` | Its port |
 | `KINOTIC_USE_SSL` | `true` or `false` | Whether to connect over TLS |
 
@@ -467,7 +467,7 @@ the management server. It authenticates as one of:
 import { BasicCredentialsResolver, Kinotic } from '@kinotic-ai/core'
 
 await Kinotic.connect({
-    server: { host: 'my-organization--my-application.apps-api.kinotic.io', useSSL: true },
+    server: { host: 'my-organization--my-application.apps-api.stage.kinotic.io', useSSL: true },
     // leave credentials out to connect as the machine the two variables name
     credentials: new BasicCredentialsResolver('user@example.com', 'password', 'my-organization', 'my-application')
 })

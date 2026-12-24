@@ -1,6 +1,6 @@
 # Kinotic OS MCP tool contracts
 
-The kinotic-os server is a stateless streamable-HTTP MCP endpoint at `POST <server url>`
+The kinotic-stage server is a stateless streamable-HTTP MCP endpoint at `POST <server url>`
 secured by OAuth 2.1. Behavior common to every tool:
 
 - **Tool names are opaque hashes — never hardcode or invent one.** A tool's `name` is

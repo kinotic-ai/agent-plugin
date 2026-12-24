@@ -13,23 +13,24 @@ and stamps the project's `.config/` with the plugin version it has been brought 
    `.codex-plugin/plugin.json` in Codex and `.grok-plugin/plugin.json` in Grok Build. All
    three carry the same version.
 2. **Latest version.** Fetch
-   `https://raw.githubusercontent.com/kinotic-ai/agent-plugin/main/.claude-plugin/plugin.json`
+   `https://raw.githubusercontent.com/kinotic-ai/agent-plugin/stage/.claude-plugin/plugin.json`
    and read its `version`.
 3. **Project stamp.** When the working directory is a Kinotic project with a
    `.config/agent-plugin.json` (below), read its `version`.
 4. **When the latest version is newer than the installed one**, ask the user, before doing
    anything else, whether they want to update the plugin, naming both versions. If they say
    yes, run their host's update commands yourself:
-   - **Claude Code:** `claude plugin marketplace update kinotic`, then
-     `claude plugin update kinotic@kinotic`. The new version loads after the user runs
+   - **Claude Code:** `claude plugin marketplace update kinotic-stage`, then
+     `claude plugin update kinotic-stage@kinotic-stage`. The new version loads after the user runs
      `/reload-plugins` or starts a new session; ask them to do that, then continue the task.
    - **Claude desktop app:** run the Claude Code commands above if the shell has the
      `claude` CLI. Otherwise ask the user to update the Kinotic plugin from the app's plugin
      settings and start a new conversation.
-   - **Codex:** `codex plugin marketplace upgrade kinotic`, then
-     `codex plugin add kinotic@kinotic`. The new version loads in a new session; ask the user
+   - **Codex:** `codex plugin marketplace upgrade kinotic-stage`, then
+     `codex plugin add kinotic-stage@kinotic-stage`. The new version loads in a new session; ask the user
      to start one and continue the task there.
-   - **Grok Build:** `grok plugin update kinotic`. The new version loads in a new session;
+   - **Grok Build:** `git -C ~/.kinotic/agent-plugin-stage pull`, then
+     `grok plugin install ~/.kinotic/agent-plugin-stage --trust`. The new version loads in a new session;
      ask the user to start one and continue the task there.
 
    If a command fails or the shell cannot run it, give the user the commands to run

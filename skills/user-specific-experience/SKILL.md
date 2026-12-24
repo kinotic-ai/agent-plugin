@@ -59,7 +59,7 @@ A user who later asks for it has changed their mind: remove that field and conti
 ## 2. Turn it on for the application
 
 The application has a setting, `useEnabled`, that an organization user switches. Set it
-with the `kinotic-os` MCP tools (`references/mcp-tools.md` in the `create-app` skill says
+with the `kinotic-stage` MCP tools (`references/mcp-tools.md` in the `create-app` skill says
 how the tools are named and found):
 
 1. `Application Service Find By Id` with `{"id": "<application id>"}`. When `useEnabled` is

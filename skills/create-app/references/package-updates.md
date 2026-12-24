@@ -36,18 +36,21 @@ every `package.json` on the default branch, the starter microservice's under
 `newest` of a `@kinotic-ai/*` package is the version the server gives a new project, and of any
 other package the latest on npm, or `null` when npm has no such package, which you leave
 alone. An entry is behind when `newest` is a higher version than the one in `requested`.
+**A `@kinotic-ai/*` entry is behind whenever the two versions differ:** this server's packages are
+versioned `0.0.0-stage.N`, which compares lower than the released `5.0.0-beta.N`, and a project on a
+released version must move to the stage one. `@kinotic-ai/spawn` alone keeps its released version.
 
 The last entries are the `@kinotic-ai/*` packages the project does not ask for, with neither
 `path` nor `requested`. They are not behind, and are there for one purpose: when a skill has you
 add such a package, add it at that `newest`, with a `^` in front.
 
 If the server has no such tool, ask the registry. The current `@kinotic-ai/*` versions are under
-npm's `beta` tag; their `latest` tag is old, so `bun outdated` does not show them as behind and
+npm's `stage` tag; their `latest` and `beta` tags are other releases, which this server does not run, so `bun outdated` does not show them as behind and
 `bun update --latest` would downgrade them:
 
 ```bash
 bun outdated --filter '*'                       # every package but the @kinotic-ai ones
-bun pm view @kinotic-ai/core@beta version       # one for each @kinotic-ai package
+bun pm view @kinotic-ai/core@stage version      # one for each @kinotic-ai package
 ```
 
 When neither answers, such as while npm cannot be reached, do not keep trying: go on with the
