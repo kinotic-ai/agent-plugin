@@ -99,7 +99,9 @@ it only adds the typed `Kinotic.entities` accessor). The subclass forwards a gen
 `shouldValidate` flag to the base, set from `validate` in `.config/kinotic.config.ts` when the
 subclass is first generated: with `true`, the base repository copies each entity before a save
 or update, keeping only the properties the class declares. It checks no decorators, and the
-entries of a `Record` property are lost, so leave it `false`.
+entries of a `Record` property are lost, so leave it `false`. To turn it off for a repository
+generated with `true`, change the config and the subclass's `super(true, …)` to
+`super(false, …)`: the generator writes the subclass only once.
 
 ## Deliberately not covered
 

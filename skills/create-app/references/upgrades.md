@@ -17,6 +17,26 @@ Each entry has the plugin version that introduced it, and:
 Add an entry in the same change as the skill change that makes existing projects differ
 from new ones, under the plugin version that change is released as. Newest first.
 
+## 0.7.23 — The Kin button's chat carries on after an approval
+
+**Changes.** The chat of the `kinotic-use` element shows the rest of the assistant's reply
+once the user approves or declines an action, and its button reads **Kin**. The project moves
+to the package version that has this.
+
+**Needs.** `@kinotic-ai/app-api` `5.0.0-beta.13` and `@kinotic-ai/core` `5.0.0-beta.32`, or
+newer.
+
+**Detect.** A UI under `packages/ui`, outside `node_modules`, imports `@kinotic-ai/app-api/use`
+while the root `package.json` `catalog` pins `@kinotic-ai/app-api` older than `5.0.0-beta.13`.
+
+**Steps.**
+
+1. Check the registry has the versions (`bun pm view @kinotic-ai/app-api@5.0.0-beta.13 version`,
+   and the same for `@kinotic-ai/core@5.0.0-beta.32`).
+2. Set each `catalog` pin that is older to exactly that version and run `bun install`.
+
+**Verify.** `bun run type-check` passes, and in each UI's directory `bun run build` passes.
+
 ## 0.7.18 — Sign-in and sign-up pages show every provider the application offers
 
 **Changes.** The UI's sign-in and sign-up pages show the providers the application's login

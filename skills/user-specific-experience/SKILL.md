@@ -82,9 +82,11 @@ provider refusing the call, and the server's log has the cause.
 
 ## 3. Add the element to the UI
 
-**Needs** `@kinotic-ai/app-api` `5.0.0-beta.6` or newer. Check the root `package.json`
-`catalog`; when its pin is older, check the registry has the version
-(`bun pm view @kinotic-ai/app-api@5.0.0-beta.6 version`), set the pin to exactly that
+**Needs** `@kinotic-ai/app-api` `5.0.0-beta.13` or newer, and `@kinotic-ai/core`
+`5.0.0-beta.32` or newer beside it. An older element does not show the rest of the
+assistant's reply once the user approves an action. Check the root `package.json`
+`catalog`; when a pin is older, check the registry has the version
+(`bun pm view @kinotic-ai/app-api@5.0.0-beta.13 version`), set the pin to exactly that
 version, and run `bun install`.
 
 Importing the entry point registers the element. Do it once, in the UI's entry file

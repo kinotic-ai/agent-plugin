@@ -63,7 +63,9 @@ Rules:
   required in the entity's schema, so check required fields in the app's own code. Leave
   `validate: false` in `.config/kinotic.config.ts`: `true` checks no decorators, it makes
   the repository send only the properties the entity class declares, and it loses the entries
-  of a `Record` property.
+  of a `Record` property. The setting is written into `<Entity>Repository` when it is first
+  generated, so for a repository generated with `true`, also change `super(true, …)` to
+  `super(false, …)` in that class; regenerating leaves it as it is.
 - Browsers cannot parse the decorators, so a UI that uses an entity class as a value
   (`new Todo()`) has its build tool compile them: Rsbuild does on its own, and Vite with a
   plugin in its `vite.config.ts`. The `frontend` skill has each.

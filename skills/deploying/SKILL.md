@@ -64,8 +64,9 @@ adding one is adding a package — there is no registry to update:
   application can deploy only one microservice across all of its projects: a commit that
   would give it a second fails its deployment with a `failureMessage` about the beta cloud,
   before any new VM is started or UI published. The sync has already run by then, so its
-  entity changes and migrations are applied and a running microservice restarts onto the
-  commit. Explain it as the `create-app` skill's **Beta limits** section says: a limit of the free
+  entity changes and migrations are applied and a running microservice of this project
+  restarts onto the commit; those of the application's other projects keep running as they
+  were. Explain it as the `create-app` skill's **Beta limits** section says: a limit of the free
   beta plan, not a broken build.
 - A UI is a directory directly under `packages/ui` whose `package.json` declares a `build`
   script. It must honor the UI build contract (`frontend` skill) or it publishes assets

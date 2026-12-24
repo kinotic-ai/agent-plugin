@@ -273,9 +273,12 @@ resource name and carries no zone. The zones:
 
 An address without a `~` carries no zone at all and is reachable only by system
 participants — never what an application wants. The gateway validates the zone of every
-send and subscribe against the authenticated participant, so a wrong zone can never cross
-into another application: the gateway answers it with an error and **closes the connection**,
-which the client does not reopen, and calls in flight fail with `Connection lost`.
+send and subscribe against the scope of the authenticated participant (the table under
+**Publishing a service**): an APPLICATION connection can never reach another application's
+services, while an ORGANIZATION connection, such as a microservice's own, reaches every
+application of its organization, so write the application id in the zone with care. A zone
+outside the scope is answered with an error and **closes the connection**, which the client
+does not reopen, and calls in flight fail with `Connection lost`.
 Addressing spec: <https://kinotic.ai/platform/reference/cri-format>.
 
 ## Streaming
