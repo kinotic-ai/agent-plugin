@@ -19,6 +19,26 @@ change that needs nothing but newer packages has no entry; the regular update br
 Add an entry in the same change as the skill change that makes existing projects differ
 from new ones, under the plugin version that change is released as. Newest first.
 
+## 0.7.25 — A Node process needs no WebSocket setup
+
+**Changes.** A script or server running under Node connects without calling
+`ensureNodeWebSocket()` first. The current packages no longer have that function, so a file
+that still imports it fails to start.
+
+**Detect.** A file outside `node_modules` names `ensureNodeWebSocket` or
+`@kinotic-ai/core/node`.
+
+**Steps.**
+
+1. **Packages.** Bring them up to date, as `references/package-updates.md` says.
+2. **Each file found.** Remove the import and the call. Nothing replaces them.
+
+**Verify.**
+
+1. `bun run type-check` passes.
+2. No file of the project outside `node_modules` names `ensureNodeWebSocket` or
+   `@kinotic-ai/core/node`.
+
 ## 0.7.18 — Sign-in and sign-up pages show every provider the application offers
 
 **Changes.** The UI's sign-in and sign-up pages show the providers the application's login

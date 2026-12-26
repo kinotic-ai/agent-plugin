@@ -64,7 +64,8 @@ services** (see the `deploying` skill).
 
 The gateway checks each request against what the service declares, and **every `@Publish` class must
 declare `@AuthzResource` or `@AuthzUnchecked`**. A deployment syncs with `--requireAuthz`, so a class
-with neither fails the deployment. Check before pushing with `bun run generate --requireAuthz`.
+with neither fails the deployment, and so does a function of an `@AuthzResource` class that has no
+permission, declared or derived from its name. Check before pushing with `bun run generate --requireAuthz`.
 
 ```typescript
 import { AuthzCheck, AuthzResource, Publish } from '@kinotic-ai/core'
@@ -87,7 +88,10 @@ export class ReportService {
   `report.editor` and `report.admin`; `roles: [{ id: 'report.publisher', permissions: ['can_generate'] }]`
   adds one of its own.
 - **`@AuthzCheck`** on a function states what its name does not say. A function whose name derives no
-  permission and that declares none fails the service's registration.
+  permission needs one, unless the class's `@AuthzResource` names a `permission` for all of them.
+- **A helper method is a function too.** TypeScript's `private` and `protected` are gone at runtime, so
+  callers can reach such a method like any other. Make it an ES private method (`#total()`) or move it out
+  of the class; never mark it `@AuthzUnchecked`, which would open it to every caller.
 - **`@AuthzUnchecked`** on a function, or on a class with no `@AuthzResource`, serves it with no check
   to any caller the zone admits, every signed-in user of the application included. Use it only for
   what every such caller may do, and tell the user when you do. Never add it to get past an error.
@@ -169,11 +173,6 @@ credentials — no OAuth grant, no token to manage) or `KINOTIC_TOKEN` for beare
 then the browser session. An explicit override nests the server fields:
 `Kinotic.connect({ server: { host: 'localhost', port: 58503 } })`. When no credentials
 resolve, connect fails with `No Kinotic credentials found; consulted: <resolver names>`.
-
-Kinotic projects run on Bun, whose built-in WebSocket accepts the upgrade headers
-credentials travel on — nothing extra is needed. Only a **Node** process sending
-credentials must first call `ensureNodeWebSocket()` from `@kinotic-ai/core/node`, which
-swaps in `ws` because Node's own WebSocket ignores a headers option.
 
 A class-level `@Zone('billing')` nests a sub-zone (`app.<org>.<app>.billing`); a
 project-wide default comes from `Kinotic.defaultZone`, which the entry point assigns
@@ -321,9 +320,11 @@ participants — never what an application wants. The gateway validates the zone
 send and subscribe against the scope of the authenticated participant (the table under
 **Publishing a service**): an APPLICATION connection can never reach another application's
 services, while an ORGANIZATION connection, such as a microservice's own, reaches every
-application of its organization, so write the application id in the zone with care. A zone
-outside the scope is answered with an error and **closes the connection**, which the client
-does not reopen, and calls in flight fail with `Connection lost`.
+application of its organization, so write the application id in the zone with care. A call
+to a zone outside the scope is rejected with an authorization error naming the destination,
+and the connection and its other calls carry on. Publishing a service in such a zone
+**closes the connection**, which the client does not reopen, and calls in flight fail with
+`Connection lost`.
 Addressing spec: <https://kinotic.ai/platform/reference/cri-format>.
 
 ## Streaming
