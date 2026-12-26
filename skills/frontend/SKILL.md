@@ -6,7 +6,7 @@ description: >
   the deployment sets and how a UI built with Vite, Rsbuild, webpack or another build tool gets them, browser sign-in through the gateway's login routes and the session
   cookie it establishes, how a script or another client outside a browser connects, OIDC login, sign-up pages and
   application users through ApplicationLogin of @kinotic-ai/app-api and Kinotic.session of
-  @kinotic-ai/core, invoking published services and entity repositories from the UI, and
+  @kinotic-ai/core, tenant administration pages, invoking published services and entity repositories from the UI, and
   what a React, Vue or other UI needs from each of those build tools to bundle the domain package and its
   entity decorators. Use when building a Kinotic app frontend or SPA in any framework, working out what host or URL the UI should point at, wiring
   up login or authentication, sending a user whose session ended back to sign-in,
@@ -457,7 +457,9 @@ the management server. It authenticates as one of:
   and secret from the `KINOTIC_CLIENT_ID` and `KINOTIC_CLIENT_SECRET` variables of the
   process, which the user sets where the script runs, so the script passes no credentials.
   The secret is shown once, when the machine is created. Such a machine is application
-  scope: it calls services and uses repositories, and cannot publish a service. Never use a
+  scope: it calls services and uses repositories, and cannot publish a service. It belongs to
+  no tenant, so it cannot read, count or delete the rows of a `SHARED` entity; work across
+  tenants belongs in a microservice. Never use a
   project deployment's machine secret for this: rotating it cuts the running deployment off.
 - **An application user**, with `BasicCredentialsResolver(email, password, organizationId, applicationId)`.
 - **A bearer token**, with `BearerCredentialsResolver(async () => token)`, whose supplier runs
@@ -473,8 +475,7 @@ await Kinotic.connect({
 })
 ```
 
-Under Node, call `ensureNodeWebSocket()` from `@kinotic-ai/core/node` first; under Bun,
-don't. Docs: <https://kinotic.ai/apps/security/authentication>.
+This works the same under Node and Bun. Docs: <https://kinotic.ai/apps/security/authentication>.
 
 ## Application users, sign-up and OIDC login
 
@@ -644,6 +645,47 @@ const token = new URLSearchParams(window.location.search).get('token')!
 const connected = await appLogin.completeSignUp(token, password, displayName)
 router.push(connected ? '/' : { path: '/login', query: { created: '1' } })
 ```
+
+## Tenant administration pages
+
+When an application's tenants are its customers (`tenantManagement` is
+`TENANT_ADMINISTRATORS`), a customer's own administrator can run their tenant from the
+application's UI. Offer these pages when the app needs them, and build them on
+`TenantAdministrationService` rather than a microservice of the project's own. Every
+function acts on the signed-in user's tenant and reaches no other, and the user needs the
+`tenant.admin` role on it: a call by anyone else is refused.
+
+| Page | Functions |
+|---|---|
+| Users | `findUsers(pageable)`, `inviteUser(email, displayName)`, `resendInvitation(userId)`, `setUserEnabled(userId, enabled)`, `removeUser(userId)` |
+| Roles | `findRoles()`, `findGrants()`, `grant(subject, roleId)`, `revoke(grantId)` |
+| Sign-in providers | `findSignInProviders()`, `findSignInProviderCallbackUrl(id)`, `saveSignInProvider(configuration, clientSecret)`, `deleteSignInProvider(id)` |
+
+```typescript
+import { Kinotic, Pageable } from '@kinotic-ai/core'
+import { SubjectType, TenantAdministrationService } from '@kinotic-ai/app-api'
+
+const administration = new TenantAdministrationService(Kinotic)
+
+const users = await administration.findUsers(Pageable.create(0, 25))
+const invited = await administration.inviteUser('pat@acme.example', 'Pat')
+const roles = await administration.findRoles()
+// the role the administrator picked from the list, for that user;
+// { type: SubjectType.TENANT, id: tenantId } grants it to everyone in the tenant
+await administration.grant({ type: SubjectType.USER, id: invited.id! }, pickedRole.id!)
+```
+
+- An invited user is listed with `pending` true until they accept, and can be granted roles
+  meanwhile.
+- `findRoles()` lists only what the administrator may grant: the tenant's built-in roles, and
+  the application's roles marked **Tenant administrators can grant this role** in the portal.
+  When a role is missing from it, ask the user to mark it there.
+- `tenant.admin` gives no access to entity rows. An administrator who should see the data
+  needs a role for it as well.
+- Administrators cannot disable, remove or revoke a grant from themselves, so show those
+  actions as unavailable on their own row.
+
+Docs: <https://kinotic.ai/apps/security/authentication#administering-a-tenant>.
 
 ## Calling services from the frontend
 
