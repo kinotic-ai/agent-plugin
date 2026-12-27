@@ -203,8 +203,9 @@ Arguments and results travel as JSON. When `.config/kinotic.config.ts` names `se
 writes a `ServiceDefinitions.ts` module under `generatedPath` describing each function's
 types as JSON carries them; the entry point imports that module, and the runtime registers
 the definitions in the service directory as it connects. A project without `servicesPaths`
-generates no definitions. Import the generated module before instantiating any service:
-registration captures the definition at instantiation and does not backfill it later.
+generates no definitions, and a service that declares its authorization refuses to start without
+one, so name `servicesPaths` and `generatedPath` in every project that publishes a service.
+Import the generated module before instantiating any service: registration captures the definition at instantiation and does not backfill it later.
 When a service module instantiates classes at module scope, load the definitions before
 importing that module too. For `generatedPath: 'generated'` and the standard main entry:
 

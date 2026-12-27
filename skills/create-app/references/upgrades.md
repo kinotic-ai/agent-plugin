@@ -39,6 +39,45 @@ that still imports it fails to start.
 2. No file of the project outside `node_modules` names `ensureNodeWebSocket` or
    `@kinotic-ai/core/node`.
 
+## 0.7.25 — Every published service declares who may call it
+
+**Changes.** Each service of the project says which permission a caller needs, and Kinotic
+refuses a caller that does not hold it. A project with a service that does not say so fails
+its next deployment. Once a service is checked, the application's users are refused its
+functions until the user grants them a role in the portal.
+
+**Detect.** Any of, in a project with `@Publish` classes:
+
+- `.config/kinotic.config.ts` names no `servicesPaths`, or none that holds one of the classes.
+- A microservice's entry point does not import the generated `ServiceDefinitions.ts`.
+- A class has neither `@AuthzResource` nor `@AuthzUnchecked`.
+- A class has `@AuthzResource` with no `permission`, and one of its functions, a helper marked
+  `private` or `protected` included, has neither `@AuthzCheck` nor `@AuthzUnchecked` and a name
+  whose first word is not one the `services` skill derives a permission from.
+
+**Steps.**
+
+1. **Packages.** Bring them up to date, as `references/package-updates.md` says.
+2. **Each class and function found.** Declare its authorization as the `services` skill's
+   **Authorization — every service declares it** section says. Before writing any, show the
+   user the resource type and permissions you propose for each class, and every function you
+   would leave open to all signed-in users with `@AuthzUnchecked`, and have them agree.
+3. **The definitions.** Name every directory holding `@Publish` classes in `servicesPaths`, set
+   `generatedPath`, and import the generated module first in each microservice's entry point,
+   as that skill's **Parameter and return types** section says. A service with a declaration
+   and no definition refuses to start.
+4. **Each helper method found.** Make it an ES private method (`#total()`) or move it out of the
+   class.
+5. **Roles.** Tell the user which roles the project's services now have, and that they grant
+   them in the portal right after the deployment, or its users are refused with
+   `Not authorized`.
+
+**Verify.**
+
+1. `bun run generate --requireAuthz` passes, and the `ServiceDefinitions.ts` it writes names
+   every `@Publish` class of the project.
+2. `bun run type-check` passes.
+
 ## 0.7.18 — Sign-in and sign-up pages show every provider the application offers
 
 **Changes.** The UI's sign-in and sign-up pages show the providers the application's login
