@@ -453,13 +453,14 @@ WebSocket upgrade headers, which a browser cannot send; a browser signs in throu
 It names the application's API host in `server`, since a client that names none connects to
 the management server. It authenticates as one of:
 
-- **A machine**, created in the portal under Application → **Machines**. Core takes its id
+- **A machine**, created in the portal on the application's **Members** page, **Machines** tab. Core takes its id
   and secret from the `KINOTIC_CLIENT_ID` and `KINOTIC_CLIENT_SECRET` variables of the
   process, which the user sets where the script runs, so the script passes no credentials.
   The secret is shown once, when the machine is created. Such a machine is application
   scope: it calls services and uses repositories, and cannot publish a service. It belongs to
   no tenant, so it can neither read nor write a `SHARED` entity; for that data it calls a
-  service of a deployed microservice, or connects as a user of the tenant. Never use a
+  service of a deployed microservice, or connects as a user of the tenant. It is refused
+  every service and entity until it is granted a role: see **Authorization** in the `services` skill. Never use a
   project deployment's machine secret for this: rotating it cuts the running deployment off.
 - **An application user**, with `BasicCredentialsResolver(email, password, organizationId, applicationId)`.
 - **A bearer token**, with `BearerCredentialsResolver(async () => token)`, whose supplier runs

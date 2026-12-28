@@ -61,7 +61,8 @@ functions until the user grants them a role in the portal.
 2. **Each class and function found.** Declare its authorization as the `services` skill's
    **Authorization — every service declares it** section says. Before writing any, show the
    user the resource type and permissions you propose for each class, and every function you
-   would leave open to all signed-in users with `@AuthzUnchecked`, and have them agree.
+   would leave open to all signed-in users with `@AuthzUnchecked`, and have them agree. A function
+   the application's other microservices call needs no `@AuthzUnchecked`: they are served it anyway.
 3. **The definitions.** Name every directory holding `@Publish` classes in `servicesPaths`, set
    `generatedPath`, and import the generated module first in each microservice's entry point,
    as that skill's **Parameter and return types** section says. A service with a declaration
@@ -69,8 +70,9 @@ functions until the user grants them a role in the portal.
 4. **Each helper method found.** Make it an ES private method (`#total()`) or move it out of the
    class.
 5. **Roles.** Tell the user which roles the project's services now have, and that they grant
-   them in the portal right after the deployment, or its users are refused with
-   `Not authorized`.
+   them in the portal right after the deployment, or its users, and any machine that calls the
+   services from outside, are refused with `Not authorized`. The application's own microservices
+   need no role.
 
 **Verify.**
 
