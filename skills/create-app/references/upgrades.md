@@ -202,8 +202,9 @@ one in `@kinotic-ai/persistence/vite`, and the project is built against
    `devDependencies`. Remove
    `@kinotic-ai/management-api` from `devDependencies` and from `catalog`, unless a file of
    the project imports something else from it (search for `@kinotic-ai/management-api`
-   once steps 2 and 3 are done; participant guards such as `requireParticipant` are the
-   usual reason). If it stays, it is updated with the others, so the project resolves
+   once steps 2 and 3 are done). A microservice that imports participant guards such as
+   `requireParticipant` does not need them: read the caller from `context.participant`, as the
+   `entities-and-persistence` skill describes, and drop the import. If it stays, it is updated with the others, so the project resolves
    one version of every `@kinotic-ai` package.
 2. **`.config/kinotic.config.ts`.** Import the type from the new package:
    `import type { KinoticProjectConfig } from '@kinotic-ai/app-api'`.
