@@ -93,7 +93,7 @@ export class ReportService {
   callers can reach such a method like any other. Make it an ES private method (`#total()`) or move it out
   of the class; never mark it `@AuthzUnchecked`, which would open it to every caller.
 - **`@AuthzUnchecked`** on a function, or on a class with no `@AuthzResource`, serves it with no check
-  to any caller the zone admits, every signed-in user of the application included. Use it only for
+  to any caller of the application, every signed-in user included. Use it only for
   what every such caller may do, and tell the user when you do. Never add it to get past an error.
 - A class cannot carry both `@AuthzResource` and `@AuthzUnchecked`, nor a function both `@AuthzCheck`
   and `@AuthzUnchecked`. The declarations are read from the source, so write them as literals: no
@@ -109,7 +109,7 @@ Who is served a function that declares a permission:
 | A user of the application, such as from its UI | Once granted a role holding the permission |
 | A machine from the application's **Machines** tab | Once granted such a role, on the whole application, since it belongs to no tenant |
 | Another microservice of the same application | Always, with no role to grant |
-| A microservice of another application | Never |
+| A microservice of another application | Never, even a function marked `@AuthzUnchecked` |
 
 A caller that is refused gets `Not authorized`. The user grants a service's roles, such as
 `report.viewer`, where they grant the roles on entities: see **Who may read and write** in the
@@ -360,8 +360,8 @@ participants — never what an application wants. The gateway validates the zone
 send and subscribe against the scope of the authenticated participant (the table under
 **Publishing a service**): an APPLICATION connection can never reach another application's
 services, while an ORGANIZATION connection, such as a microservice's own, may address every
-application of its organization, and another application's functions then refuse it unless they are
-`@AuthzUnchecked`, so write the application id in the zone with care. A zone
+application of its organization, and another application's functions then always refuse it, so
+write the application id in the zone with care. A zone
 outside the scope is answered with an error and **closes the connection**, which the client
 does not reopen, and calls in flight fail with `Connection lost`.
 Addressing spec: <https://kinotic.ai/platform/reference/cri-format>.
