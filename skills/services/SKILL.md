@@ -321,11 +321,9 @@ participants — never what an application wants. The gateway validates the zone
 send and subscribe against the scope of the authenticated participant (the table under
 **Publishing a service**): an APPLICATION connection can never reach another application's
 services, while an ORGANIZATION connection, such as a microservice's own, reaches every
-application of its organization, so write the application id in the zone with care. A call
-to a zone outside the scope is rejected with an authorization error naming the destination,
-and the connection and its other calls carry on. Publishing a service in such a zone
-**closes the connection**, which the client does not reopen, and calls in flight fail with
-`Connection lost`.
+application of its organization, so write the application id in the zone with care. A zone
+outside the scope is answered with an error and **closes the connection**, which the client
+does not reopen, and calls in flight fail with `Connection lost`.
 Addressing spec: <https://kinotic.ai/platform/reference/cri-format>.
 
 ## Streaming
