@@ -84,8 +84,8 @@ export class ReportService {
 
 - **`@AuthzResource`** names the resource type the class acts on, a single lowercase identifier, and
   its `parent`. **Always write a parent**: `parent: 'tenant'` for data each tenant has its own of (a
-  `SHARED` entity), or `parent: 'application'` for data all tenants share (a `NONE` entity). Without a
-  parent the server refuses to register a class
+  `SHARED` entity), or `parent: 'application'` for data that belongs to the whole application (a `NONE`
+  entity). Without a parent the server refuses to register a class
   that has a `create` function or one that takes no id, such as `findReports()`. Never name the type
   `user`, `group`, `tenant`, `application`, `entity_definition`, `tenant_definition`, `role_part` or
   `role_holders`, nor end it with `_role` or `_role_binding`: Kinotic uses those itself, so call a
@@ -107,22 +107,32 @@ export class ReportService {
 - A class cannot carry both `@AuthzResource` and `@AuthzUnchecked`, nor a function both `@AuthzCheck`
   and `@AuthzUnchecked`. The declarations are read from the source, so write them as literals: no
   spread, shorthand property or variable.
-- **The check is on the caller's tenant, not on the one report.** Passing it means the caller may read
-  reports in its tenant. The service itself must return and change only that tenant's rows: take the
+- **The caller needs the permission where the data lives, or above it**, for reading as for writing:
+
+  | Role granted on | `parent: 'tenant'` (tenant data) | `parent: 'application'` (application data) |
+  |---|---|---|
+  | One tenant | That tenant's data | Nothing, not even reading |
+  | The whole application | Every tenant's data | All of it |
+
+  Tell the user where to grant each role, not only which one.
+- **On tenant data the check is on the caller's tenant, not on the one report.** Passing it means the caller
+  may read reports in its tenant. The service itself must return and change only that tenant's rows: take the
   tenant from the caller's participant (`@Context`), never from an argument a user can send.
 - **A call that names a tenant is checked on that tenant instead**, whatever else it names:
   `findReport(reportId, tenantId)`, or `save(report)` where `Report` has a `tenantId` field. A user whose role
   is on the whole application passes for **every** tenant, and that is also how users are commonly given access
-  to their own. So leave `tenantId` out of a function users call, unless reaching other tenants is its purpose;
-  then have the user grant its role on each tenant, or on the whole application only to those who may see them
-  all, and look each record up within the tenant named: the check does not know whose record it is. An object
-  may leave its `tenantId` empty, which is checked as the caller's own tenant and reaches the service empty; an
-  empty `tenantId` parameter is refused. Tenants inside a list, as in `saveAll(reports)`, are not checked.
-  Unless reaching other tenants is the function's purpose, save with the tenant taken from the participant.
-- **Data all tenants share is changed only through a role on the whole application.** Under
-  `parent: 'application'`, a role on one tenant is enough to read; creating, saving, deleting and any
-  permission of your own need the role on the application. Tell the user which one to grant.
-- **A machine must name the tenant** in what it saves for one, since it has none of its own.
+  to their own. So leave `tenantId` out of a function users call, unless reaching other tenants is its purpose,
+  and save with the tenant taken from the participant. An object may leave its `tenantId` empty, which is
+  checked as the user's own tenant and reaches the service empty; an empty `tenantId` parameter is refused.
+  Tenants inside a list, as in `saveAll(reports)`, are not checked.
+- **Put functions for support staff in a service of their own**, with its own type, such as
+  `@AuthzResource({ resourceType: 'support', parent: 'tenant' })`. Its functions take a `tenantId`, and only
+  support staff are granted its role on the whole application, so nobody else reaches another tenant. Look each
+  record up within the tenant named: the check does not know whose record it is.
+- **Never give a function of application data a `tenantId`**, as a parameter or as a field of an object it
+  takes. That data belongs to no tenant, so `generate --requireAuthz` fails and the server refuses the service.
+- **A machine must name the tenant** in what it saves for one, since it has none of its own. When it changes a
+  record that exists, keep the `tenantId` the record has.
 
 Who is served a function that declares a permission:
 
