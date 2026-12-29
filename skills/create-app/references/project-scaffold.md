@@ -143,7 +143,10 @@ cp -r .config/templates/microservice packages/microservices/<name>
 In `packages/microservices/<name>/package.json`, change `name` from
 `@<project slug>/microservice` to `@<project slug>/<name>`; its unscoped part is the
 microservice's identity (lowercase letters, digits and interior dashes). Instantiate the
-`@Publish` services in `src/main.ts` where its comment marks the spot. Leave
+`@Publish` services in `src/main.ts` where its comment marks the spot. Name their directories in
+`servicesPaths`, set `generatedPath` to `'generated'` unless the config already names one, and import
+the generated `ServiceDefinitions.ts` first in `src/main.ts`, as the `services` skill's **Parameter
+and return types** section shows. Leave
 `.config/templates/microservice/` itself unchanged.
 
 A project created before the template carried the starter has no `.config/templates/`. Take

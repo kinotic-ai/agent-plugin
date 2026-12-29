@@ -16,6 +16,9 @@ git fetch origin main
 git log -1 --format=%cs --grep='^Update packages' origin/main
 ```
 
+When the fetch is refused for want of credentials, run it with a token Kinotic issues, given the way
+the `deploying` skill's **Pushing** section gives one to `git push`.
+
 When there is none, or it is more than a week old, update the packages before the work the
 user asked for. A project just created from the template is current. Also update them, however
 recent that commit is, when a type or function a skill uses is missing from a `@kinotic-ai/*`
