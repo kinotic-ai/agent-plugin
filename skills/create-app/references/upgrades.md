@@ -30,7 +30,8 @@ reach by mistake are closed to them.
 **Detect.** Any of, in a project with `@Publish` classes:
 
 - `.config/kinotic.config.ts` names no `servicesPaths`, or none that holds one of the classes.
-- A microservice's entry point does not import the generated `ServiceDefinitions.ts`.
+- The entry point of a microservice under `packages/microservices` does not import the generated
+  `ServiceDefinitions.ts`.
 - A class has neither `@AuthzResource` nor `@AuthzUnchecked`.
 - A class, or one it extends, has a method marked `private` or `protected`, whatever the method's
   name and whatever the class declares.
@@ -55,10 +56,13 @@ reach by mistake are closed to them.
    would leave open to all signed-in users with `@AuthzUnchecked`, and have them agree. A function
    the application's other microservices call needs no `@AuthzUnchecked`: they are served it anyway.
    Keep every check a function already makes on its caller.
-4. **The definitions.** Name every directory holding `@Publish` classes in `servicesPaths`, set
-   `generatedPath`, and import the generated module first in each microservice's entry point,
+4. **The definitions.** Name every directory holding `@Publish` classes in `servicesPaths`. Set
+   `generatedPath` to `'generated'` unless the config already names one. Import the generated module
+   first in the entry point of each microservice under `packages/microservices`,
    as that skill's **Parameter and return types** section says. A service with a declaration
-   and no definition refuses to start.
+   and no definition refuses to start. Leave the starter under `.config/templates/microservice` as
+   it is: it publishes nothing. Until `servicesPaths` is set, `generate --requireAuthz` checks no
+   service and passes, so its answer before this step says nothing.
 5. **Roles.** Tell the user which roles the project's services now have, and that they grant
    them in the portal right after the deployment, or its users, and any machine that calls the
    services from outside, are refused with `Not authorized`. The application's own microservices

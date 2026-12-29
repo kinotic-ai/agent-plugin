@@ -66,6 +66,7 @@ The gateway checks each request against what the service declares, and **every `
 declare `@AuthzResource` or `@AuthzUnchecked`**. A deployment syncs with `--requireAuthz`, so a class
 with neither fails the deployment, and so does a function of an `@AuthzResource` class that has no
 permission, declared or derived from its name. Check before pushing with `bun run generate --requireAuthz`.
+Both look only at the directories `servicesPaths` names, and pass when it is missing.
 
 ```typescript
 import { AuthzCheck, AuthzResource, Publish } from '@kinotic-ai/core'
