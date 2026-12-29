@@ -83,7 +83,8 @@ export class ReportService {
 ```
 
 - **`@AuthzResource`** names the resource type the class acts on, a single lowercase identifier, and
-  its `parent`. **Always write `parent: 'tenant'`**: without a parent the server refuses to register a class
+  its `parent`. **Always write a parent**: `parent: 'tenant'` for data each tenant has its own of (a
+  `SHARED` entity), or `parent: 'application'` for data all tenants share (a `NONE` entity). Without a parent the server refuses to register a class
   that has a `create` function or one that takes no id, such as `findReports()`. Never name the type
   `user`, `group`, `tenant`, `application`, `entity_definition`, `tenant_definition`, `role_part` or
   `role_holders`, nor end it with `_role` or `_role_binding`: Kinotic uses those itself, so call a
@@ -117,6 +118,10 @@ export class ReportService {
   may leave its `tenantId` empty, which is checked as the caller's own tenant and reaches the service empty; an
   empty `tenantId` parameter is refused. Tenants inside a list, as in `saveAll(reports)`, are not checked.
   Unless reaching other tenants is the function's purpose, save with the tenant taken from the participant.
+- **Data all tenants share is changed only through a role on the whole application.** Under
+  `parent: 'application'`, a role on one tenant is enough to read; creating, saving, deleting and any
+  permission of your own need the role on the application. Tell the user which one to grant.
+- **A machine must name the tenant** in what it saves for one, since it has none of its own.
 
 Who is served a function that declares a permission:
 
