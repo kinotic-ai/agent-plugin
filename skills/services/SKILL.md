@@ -108,14 +108,15 @@ export class ReportService {
 - **The check is on the caller's tenant, not on the one report.** Passing it means the caller may read
   reports in its tenant. The service itself must return and change only that tenant's rows: take the
   tenant from the caller's participant (`@Context`), never from an argument a user can send.
-- **A function that takes a `tenantId` is checked on that tenant instead**, when it names no report:
-  `findReportsForTenant(tenantId)`, or `createReport(report)` where `Report` has a `tenantId` field. A user
-  whose role is on the whole application passes for **every** tenant, and that is also how users are commonly
-  given access to their own. So leave `tenantId` out of a function users call, unless reaching other tenants is
-  its purpose; then have the user grant its role on each tenant, or on the whole application only to those who
-  may see them all. In a `create`, an empty `tenantId` (`''`) is checked on the caller's own tenant and
-  reaches the service empty; anywhere else an empty one is refused. Unless reaching other tenants is the
-  function's purpose, save with the tenant taken from the participant, not the one in the object.
+- **A call that names a tenant is checked on that tenant instead**, whatever else it names:
+  `findReport(reportId, tenantId)`, or `save(report)` where `Report` has a `tenantId` field. A user whose role
+  is on the whole application passes for **every** tenant, and that is also how users are commonly given access
+  to their own. So leave `tenantId` out of a function users call, unless reaching other tenants is its purpose;
+  then have the user grant its role on each tenant, or on the whole application only to those who may see them
+  all, and look each record up within the tenant named: the check does not know whose record it is. An object
+  may leave its `tenantId` empty, which is checked as the caller's own tenant and reaches the service empty; an
+  empty `tenantId` parameter is refused. Tenants inside a list, as in `saveAll(reports)`, are not checked.
+  Unless reaching other tenants is the function's purpose, save with the tenant taken from the participant.
 
 Who is served a function that declares a permission:
 
