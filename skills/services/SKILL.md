@@ -84,7 +84,8 @@ export class ReportService {
 
 - **`@AuthzResource`** names the resource type the class acts on, a single lowercase identifier, and
   its `parent`. **Always write a parent**: `parent: 'tenant'` for data each tenant has its own of (a
-  `SHARED` entity), or `parent: 'application'` for data all tenants share (a `NONE` entity). Without a parent the server refuses to register a class
+  `SHARED` entity), or `parent: 'application'` for data all tenants share (a `NONE` entity). Without a
+  parent the server refuses to register a class
   that has a `create` function or one that takes no id, such as `findReports()`. Never name the type
   `user`, `group`, `tenant`, `application`, `entity_definition`, `tenant_definition`, `role_part` or
   `role_holders`, nor end it with `_role` or `_role_binding`: Kinotic uses those itself, so call a

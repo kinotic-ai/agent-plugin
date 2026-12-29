@@ -50,8 +50,8 @@ reach by mistake are closed to them.
    declaring anything: with a name such as `findAllForTenant` the method would otherwise be given
    a permission of its own and served to everyone who holds it.
 3. **Each class and function found.** Declare its authorization as the `services` skill's
-   **Authorization — every service declares it** section says, with `parent: 'tenant'` on every
-   `@AuthzResource` that names no parent. Before writing any, show the
+   **Authorization — every service declares it** section says, with a parent on every
+   `@AuthzResource` that names none: `'tenant'`, or `'application'` for data all tenants share. Before writing any, show the
    user the resource type and permissions you propose for each class, and every function you
    would leave open to all signed-in users with `@AuthzUnchecked`, and have them agree. A function
    the application's other microservices call needs no `@AuthzUnchecked`: they are served it anyway.
