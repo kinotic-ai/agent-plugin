@@ -363,7 +363,8 @@ const page = await people.findAll(['tenant-123'], Pageable.create(0, 25))
 
 A read through the ordinary tenant-scoped repository from a backend without a tenant
 selection fails with an error saying that the entity is `SHARED` and the caller belongs to no
-tenant; use the admin repository.
+tenant; use the admin repository. When the error says that the entity has no `@TenantId` field,
+declare the field and generate again first, since only such an entity has an admin repository.
 User clients continue to use the ordinary generated repository for their own rows.
 
 A backend's repository calls authenticate as its organization machine, not as the user
@@ -373,8 +374,9 @@ The participant of an application's user carries `id` (the user's id), `tenantId
 tenant the user belongs to, the one to select and to set on what the user saves),
 `organizationId`, `applicationId`, `roles` and `metadata`.
 Cross-tenant administrative operations must authorize the caller before accepting tenant
-ids or `['*']`; a tenant id supplied as a method argument is not authorization. See the
-services skill for `@Context`.
+ids or `['*']`; a tenant id supplied as a method argument is not authorization. A service called by
+another microservice has no user to read the tenant from: see **One microservice calling another**
+in the `services` skill, which also covers `@Context`.
 
 Docs: <https://kinotic.ai/apps/persistence/multi-tenancy>.
 

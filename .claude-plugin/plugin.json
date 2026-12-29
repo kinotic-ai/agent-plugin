@@ -1,6 +1,6 @@
 {
   "name": "kinotic-stage",
-  "version": "0.7.24",
+  "version": "0.7.25",
   "description": "Build Kinotic applications with Claude: onboard onto Kinotic OS, create apps and projects through the Kinotic MCP server, and develop, deploy, and run entities, services, and frontends",
   "author": {
     "name": "Kinotic AI",

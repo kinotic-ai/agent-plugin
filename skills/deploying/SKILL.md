@@ -314,11 +314,12 @@ What is possible locally follows directly from connection scope (see the `servic
 skill for the full table):
 
 - **Calling services and using entity repositories** — works. Create a machine identity
-  on the portal's **Application → Machines** page (application scope), and run with
+  on the **Machines** tab of the application's **Members** page in the portal (application scope),
+  have the user grant it a role (see **Authorization** in the `services` skill), and run with
   `KINOTIC_CLIENT_ID` / `KINOTIC_CLIENT_SECRET` set, or connect as an application user
   with `BasicCredentialsResolver(email, password, organizationId, applicationId)`. This
   is how a one-off script talks to the deployed application.
-- **Hosting a `@Publish` service** — needs organization scope, which the Machines page
+- **Hosting a `@Publish` service** — needs organization scope, which the Machines tab
   does not mint (it provisions application-scope machines). Push to run your services.
 
 So the working loop is: edit → `bun run generate` (when entities changed) → export from

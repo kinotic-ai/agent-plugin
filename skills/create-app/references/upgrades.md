@@ -19,6 +19,67 @@ change that needs nothing but newer packages has no entry; the regular update br
 Add an entry in the same change as the skill change that makes existing projects differ
 from new ones, under the plugin version that change is released as. Newest first.
 
+## 0.7.25 — A Node process needs no WebSocket setup
+
+**Changes.** A script or server running under Node connects without calling
+`ensureNodeWebSocket()` first. The current packages no longer have that function, so a file
+that still imports it fails to start.
+
+**Detect.** A file outside `node_modules` names `ensureNodeWebSocket` or
+`@kinotic-ai/core/node`.
+
+**Steps.**
+
+1. **Packages.** Bring them up to date, as `references/package-updates.md` says.
+2. **Each file found.** Remove the import and the call. Nothing replaces them.
+
+**Verify.**
+
+1. `bun run type-check` passes.
+2. No file of the project outside `node_modules` names `ensureNodeWebSocket` or
+   `@kinotic-ai/core/node`.
+
+## 0.7.25 — Every published service declares who may call it
+
+**Changes.** Each service of the project says which permission a caller needs, and Kinotic
+refuses a caller that does not hold it. A project with a service that does not say so fails
+its next deployment. Once a service is checked, the application's users are refused its
+functions until the user grants them a role in the portal.
+
+**Detect.** Any of, in a project with `@Publish` classes:
+
+- `.config/kinotic.config.ts` names no `servicesPaths`, or none that holds one of the classes.
+- A microservice's entry point does not import the generated `ServiceDefinitions.ts`.
+- A class has neither `@AuthzResource` nor `@AuthzUnchecked`.
+- A class has `@AuthzResource` with no `permission`, and one of its functions, a helper marked
+  `private` or `protected` included, has neither `@AuthzCheck` nor `@AuthzUnchecked` and a name
+  whose first word is not one the `services` skill derives a permission from.
+
+**Steps.**
+
+1. **Packages.** Bring them up to date, as `references/package-updates.md` says.
+2. **Each class and function found.** Declare its authorization as the `services` skill's
+   **Authorization — every service declares it** section says. Before writing any, show the
+   user the resource type and permissions you propose for each class, and every function you
+   would leave open to all signed-in users with `@AuthzUnchecked`, and have them agree. A function
+   the application's other microservices call needs no `@AuthzUnchecked`: they are served it anyway.
+3. **The definitions.** Name every directory holding `@Publish` classes in `servicesPaths`, set
+   `generatedPath`, and import the generated module first in each microservice's entry point,
+   as that skill's **Parameter and return types** section says. A service with a declaration
+   and no definition refuses to start.
+4. **Each helper method found.** Make it an ES private method (`#total()`) or move it out of the
+   class.
+5. **Roles.** Tell the user which roles the project's services now have, and that they grant
+   them in the portal right after the deployment, or its users, and any machine that calls the
+   services from outside, are refused with `Not authorized`. The application's own microservices
+   need no role.
+
+**Verify.**
+
+1. `bun run generate --requireAuthz` passes, and the `ServiceDefinitions.ts` it writes names
+   every `@Publish` class of the project.
+2. `bun run type-check` passes.
+
 ## 0.7.18 — Sign-in and sign-up pages show every provider the application offers
 
 **Changes.** The UI's sign-in and sign-up pages show the providers the application's login
@@ -143,8 +204,9 @@ one in `@kinotic-ai/persistence/vite`, and the project is built against
    `devDependencies`. Remove
    `@kinotic-ai/management-api` from `devDependencies` and from `catalog`, unless a file of
    the project imports something else from it (search for `@kinotic-ai/management-api`
-   once steps 2 and 3 are done; participant guards such as `requireParticipant` are the
-   usual reason). If it stays, it is updated with the others, so the project resolves
+   once steps 2 and 3 are done). A microservice that imports participant guards such as
+   `requireParticipant` does not need them: read the caller from `context.participant`, as the
+   `entities-and-persistence` skill describes, and drop the import. If it stays, it is updated with the others, so the project resolves
    one version of every `@kinotic-ai` package.
 2. **`.config/kinotic.config.ts`.** Import the type from the new package:
    `import type { KinoticProjectConfig } from '@kinotic-ai/app-api'`.

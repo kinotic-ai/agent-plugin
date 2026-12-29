@@ -55,7 +55,7 @@ may do from its participant scope, and only an organization participant may *sub
 | APPLICATION (org id + app id) | `app-api`, `app.<org>.<app>` | **nothing** |
 
 So an application-scope identity — an app end-user, or a machine created on an
-application's Machines page — can call services and use entity repositories, but can
+application's Machines tab — can call services and use entity repositories, but can
 never host one. The deployment provisions its runtime workload an organization-scope
 machine identity for exactly this reason, which is why **pushing is how you run your
 services** (see the `deploying` skill).
@@ -64,7 +64,8 @@ services** (see the `deploying` skill).
 
 The gateway checks each request against what the service declares, and **every `@Publish` class must
 declare `@AuthzResource` or `@AuthzUnchecked`**. A deployment syncs with `--requireAuthz`, so a class
-with neither fails the deployment. Check before pushing with `bun run generate --requireAuthz`.
+with neither fails the deployment, and so does a function of an `@AuthzResource` class that has no
+permission, declared or derived from its name. Check before pushing with `bun run generate --requireAuthz`.
 
 ```typescript
 import { AuthzCheck, AuthzResource, Publish } from '@kinotic-ai/core'
@@ -87,20 +88,62 @@ export class ReportService {
   `report.editor` and `report.admin`; `roles: [{ id: 'report.publisher', permissions: ['can_generate'] }]`
   adds one of its own.
 - **`@AuthzCheck`** on a function states what its name does not say. A function whose name derives no
-  permission and that declares none fails the service's registration.
+  permission needs one, unless the class's `@AuthzResource` names a `permission` for all of them.
+- **A helper method is a function too.** TypeScript's `private` and `protected` are gone at runtime, so
+  callers can reach such a method like any other. Make it an ES private method (`#total()`) or move it out
+  of the class; never mark it `@AuthzUnchecked`, which would open it to every caller.
 - **`@AuthzUnchecked`** on a function, or on a class with no `@AuthzResource`, serves it with no check
-  to any caller the zone admits, every signed-in user of the application included. Use it only for
+  to any caller of the application, every signed-in user included. Use it only for
   what every such caller may do, and tell the user when you do. Never add it to get past an error.
 - A class cannot carry both `@AuthzResource` and `@AuthzUnchecked`, nor a function both `@AuthzCheck`
   and `@AuthzUnchecked`. The declarations are read from the source, so write them as literals: no
   spread, shorthand property or variable.
 - **The check is on the caller's tenant, not on the one report.** Passing it means the caller may read
   reports in its tenant. The service itself must return and change only that tenant's rows: take the
-  tenant from the caller's participant (`@Context`), never from an argument.
+  tenant from the caller's participant (`@Context`), never from an argument a user can send.
 
-A user holds no permission until a role is granted to them, so a call fails with `Not authorized`
-until then: see **Who may read and write** in the `entities-and-persistence` skill for how the user
-grants one. A microservice's own calls to the application's entities are not limited by these roles.
+Who is served a function that declares a permission:
+
+| Caller | Served |
+|---|---|
+| A user of the application, such as from its UI | Once granted a role holding the permission |
+| A machine from the application's **Machines** tab | Once granted such a role, on the whole application, since it belongs to no tenant |
+| Another microservice of the same application | Always, with no role to grant |
+| A microservice of another application | Never, even a function marked `@AuthzUnchecked` |
+
+A caller that is refused gets `Not authorized`. The user grants a service's roles, such as
+`report.viewer`, where they grant the roles on entities: see **Who may read and write** in the
+`entities-and-persistence` skill. The roles exist once the service is deployed. A machine joins no
+group, so it is granted its role under **Members** → **All grants** → **Grant access**. A
+microservice's own calls to the application's entities are not limited by these roles.
+
+### One microservice calling another
+
+Call the other service through a proxy, as any client does. **Never mark a function
+`@AuthzUnchecked` so that a microservice can call it**: that opens it to every signed-in user, and
+the application's own microservices are served without it.
+
+The called service sees the calling microservice as its caller, not the user the work is for. So:
+
+- **Check the user first.** The called service serves the microservice whatever the user may do, so the
+  function the user calls declares the permission for everything it goes on to do.
+- **Pass the tenant as an argument, to a function made for microservices.** The calling participant
+  has no `tenantId`. That function must refuse any caller whose participant carries an
+  `applicationId`, which is a user or a machine of the application, or a user with an administrator
+  role could name another customer's tenant:
+
+```typescript
+@Context
+async findReportsOfTenant(tenantId: string, context: ServiceContext): Promise<Report[]> {
+    const caller = context.participant as Participant & { applicationId?: string } | undefined
+    if (!caller || caller.applicationId) {
+        throw new AuthorizationException()
+    }
+    return this.reportsOf(tenantId)
+}
+```
+
+`Participant`, `ServiceContext` and `AuthorizationException` come from `@kinotic-ai/core`.
 
 Details: <https://kinotic.ai/apps/security/authorization>.
 
@@ -199,8 +242,9 @@ Arguments and results travel as JSON. When `.config/kinotic.config.ts` names `se
 writes a `ServiceDefinitions.ts` module under `generatedPath` describing each function's
 types as JSON carries them; the entry point imports that module, and the runtime registers
 the definitions in the service directory as it connects. A project without `servicesPaths`
-generates no definitions. Import the generated module before instantiating any service:
-registration captures the definition at instantiation and does not backfill it later.
+generates no definitions, and a service that declares its authorization refuses to start without
+one, so name `servicesPaths` and `generatedPath` in every project that publishes a service.
+Import the generated module before instantiating any service: registration captures the definition at instantiation and does not backfill it later.
 When a service module instantiates classes at module scope, load the definitions before
 importing that module too. For `generatedPath: 'generated'` and the standard main entry:
 
@@ -315,8 +359,9 @@ An address without a `~` carries no zone at all and is reachable only by system
 participants — never what an application wants. The gateway validates the zone of every
 send and subscribe against the scope of the authenticated participant (the table under
 **Publishing a service**): an APPLICATION connection can never reach another application's
-services, while an ORGANIZATION connection, such as a microservice's own, reaches every
-application of its organization, so write the application id in the zone with care. A zone
+services, while an ORGANIZATION connection, such as a microservice's own, may address every
+application of its organization, and another application's functions then always refuse it, so
+write the application id in the zone with care. A zone
 outside the scope is answered with an error and **closes the connection**, which the client
 does not reopen, and calls in flight fail with `Connection lost`.
 Addressing spec: <https://kinotic.ai/platform/reference/cri-format>.
