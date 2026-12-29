@@ -81,7 +81,13 @@ export class ReportService {
 }
 ```
 
-- **`@AuthzResource`** names the resource type the class acts on, a single lowercase identifier. Each
+- **`@AuthzResource`** names the resource type the class acts on, a single lowercase identifier, and
+  its `parent`. **Always write `parent: 'tenant'`**: without a parent the server refuses to register a class
+  that has a `create` function or one that takes no id, such as `findReports()`. Never name the type
+  `user`, `group`, `tenant`, `application`, `entity_definition`, `tenant_definition`, `role_part` or
+  `role_holders`, nor end it with `_role` or `_role_binding`: Kinotic uses those itself, so call a
+  service of users `member` or `profile`. `generate --requireAuthz` catches neither mistake; the
+  microservice fails when it starts. Each
   function's permission is derived from the first word of its name: `find`, `get`, `count`, `search` and
   `list` need `can_read`; `create`, `save`, `update` and `set` need `can_edit`; `delete` and `remove` need
   `can_delete`. The type gets the roles `report.viewer`,
@@ -139,11 +145,13 @@ async findReportsOfTenant(tenantId: string, context: ServiceContext): Promise<Re
     if (!caller || caller.applicationId) {
         throw new AuthorizationException()
     }
-    return this.reportsOf(tenantId)
+    return this.#reportsOf(tenantId)
 }
 ```
 
-`Participant`, `ServiceContext` and `AuthorizationException` come from `@kinotic-ai/core`.
+`Participant`, `ServiceContext` and `AuthorizationException` come from `@kinotic-ai/core`. `#reportsOf` is
+an ES private method, so only this class can call it; as `private reportsOf` it would be served to callers
+without the check above.
 
 Details: <https://kinotic.ai/apps/security/authorization>.
 
