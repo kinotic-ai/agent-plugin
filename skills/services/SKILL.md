@@ -105,14 +105,13 @@ imports. Every package under `packages/microservices/` is a microservice of its 
 its own VM from its `package.json` `main` (default `src/main.ts`) with its own machine
 identity (`deploying` skill).
 
-**On Kinotic Cloud's beta, an application can deploy one microservice**, counted across all
-of its projects. Put every service of an application in that one microservice rather than a
-package per service. A push whose commit would give the application a second microservice
-is not deployed: its deployment fails with a `failureMessage` about the beta cloud. Explain it to the user as
-the `create-app` skill's **Beta limits** section says, move the services into the
-existing microservice, and delete the extra package under `packages/microservices/` (and its
-`bunup.config.ts` entry, in a project whose `bunup.config.ts` lists packages by hand) before
-pushing again.
+**Put every service of an application in one microservice** rather than a package per service,
+unless the user asks to split them. A plan can limit how many microservices an application
+deploys, counted across all of its projects, and a push that goes over the limit fails its
+deployment with a `failureMessage` that says so. Explain it to the user as **When a plan limit
+is reached** in the `create-app` skill says, move the services into the existing microservice,
+and delete the extra package under `packages/microservices/` (and its `bunup.config.ts` entry,
+in a project whose `bunup.config.ts` lists packages by hand) before pushing again.
 
 `Kinotic.connect(options?)` takes an optional plain `ConnectOptions` object literal —
 every field is optional. Unset fields resolve in order: explicit value →
