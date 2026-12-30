@@ -118,19 +118,28 @@ export class ReportService {
 - **On tenant data the check is on the caller's tenant, not on the one report.** Passing it means the caller
   may read reports in its tenant. The service itself must return and change only that tenant's rows: take the
   tenant from the caller's participant (`@Context`), never from an argument a user can send.
-- **A call that names a tenant is checked on that tenant instead**, whatever else it names:
-  `findReport(reportId, tenantId)`, or `save(report)` where `Report` has a `tenantId` field. A user whose role
-  is on the whole application passes for **every** tenant, and that is also how users are commonly given access
-  to their own. So leave `tenantId` out of a function users call, unless reaching other tenants is its purpose,
-  and save with the tenant taken from the participant. An object may leave its `tenantId` empty, which is
-  checked as the user's own tenant and reaches the service empty; an empty `tenantId` parameter is refused.
-  Tenants inside a list, as in `saveAll(reports)`, are not checked.
+- **The tenants a call carries decide where the role is needed on tenant data.** Kinotic reads every `tenantId`
+  in the request, a parameter or a field at any depth, for users and machines alike:
+
+  | The call carries | Role needed on |
+  |---|---|
+  | No tenant | The caller's own tenant, or the application |
+  | One tenant, as `findReport(reportId, tenantId)` or `save(report)` with `report.tenantId` | That tenant, or the application |
+  | Several, a list of them, or an empty one in a function that reads or deletes | The application |
+
+  A user whose role is on the whole application passes for **every** tenant, and that is also how users are
+  commonly given access to their own. So leave `tenantId` out of a function users call, unless reaching other
+  tenants is its purpose, and save with the tenant taken from the participant. A user may save an object with an
+  empty `tenantId`, which is checked as their own tenant and reaches the service empty.
+- **Use the name `tenantId` only for a tenant of the application.** A field of that name holding anything else,
+  such as a Microsoft tenant, gets the call refused; and a tenant under another name is not checked.
 - **Put functions for support staff in a service of their own**, with its own type, such as
   `@AuthzResource({ resourceType: 'support', parent: 'tenant' })`. Its functions take a `tenantId`, and only
   support staff are granted its role on the whole application, so nobody else reaches another tenant. Look each
   record up within the tenant named: the check does not know whose record it is.
 - **Never give a function of application data a `tenantId`**, as a parameter or as a field of an object it
   takes. That data belongs to no tenant, so `generate --requireAuthz` fails and the server refuses the service.
+  The same goes for a check on `entity_definition`.
 - **A machine must name the tenant** in what it saves for one, since it has none of its own. When it changes a
   record that exists, keep the `tenantId` the record has.
 
