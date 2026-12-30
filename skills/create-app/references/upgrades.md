@@ -23,6 +23,7 @@ from new ones, under the plugin version that change is released as. Newest first
 
 **Changes.** A service's `parent` alone decides where its caller needs a role. One with `parent: 'tenant'`
 works in the caller's own tenant: a function of it that takes a `tenantId` parameter fails the next deployment, and
+keeps a microservice already deployed with one from starting again if it restarts first, so do this entry promptly; and
 a call carrying an object of another tenant is refused. One with `parent: 'application'` needs a role on the whole
 application, as the rows of a `NONE` entity need one on the application or on that entity. A role on one tenant no
 longer reaches either.
