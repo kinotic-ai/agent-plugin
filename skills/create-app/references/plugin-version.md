@@ -9,9 +9,8 @@ and stamps the project's `.config/` with the plugin version it has been brought 
 
 1. **Installed version.** Read `version` from this plugin's own manifest. The plugin's root
    is two directories above this skill's directory (`skills/<skill>/`); its manifest is
-   `.claude-plugin/plugin.json` in Claude Code and the Claude desktop app,
-   `.codex-plugin/plugin.json` in Codex and `.grok-plugin/plugin.json` in Grok Build. All
-   three carry the same version.
+   `.claude-plugin/plugin.json` in Claude Code and the Claude desktop app
+   and `.codex-plugin/plugin.json` in Codex. Both carry the same version.
 2. **Latest version.** Fetch
    `https://raw.githubusercontent.com/kinotic-ai/agent-plugin/main/.claude-plugin/plugin.json`
    and read its `version`.
@@ -29,8 +28,6 @@ and stamps the project's `.config/` with the plugin version it has been brought 
    - **Codex:** `codex plugin marketplace upgrade kinotic`, then
      `codex plugin add kinotic@kinotic`. The new version loads in a new session; ask the user
      to start one and continue the task there.
-   - **Grok Build:** `grok plugin update kinotic`. The new version loads in a new session;
-     ask the user to start one and continue the task there.
 
    If a command fails or the shell cannot run it, give the user the commands to run
    instead. If they decline the update, carry on with the installed version and do not ask
