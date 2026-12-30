@@ -18,6 +18,11 @@ The plugin has no root `.mcp.json`, because Claude Code loads one in addition to
 manifest. Do not add another host's manifest to this repository: the Claude plugin directory
 scans all of it, and refuses files that Claude Code could load as settings.
 
+Grok Build has its own plugin, [kinotic-ai/grok-plugin](https://github.com/kinotic-ai/grok-plugin).
+It copies `skills/` and `commands/` from this repository's `main` and replaces one file,
+`skills/create-app/references/coding-agent.md`. Keep whatever is specific to a coding agent
+(commands, manifest paths, client ids) in that file, so the copy needs no other change.
+
 ## Installation
 
 **Claude Code**
