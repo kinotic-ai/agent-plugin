@@ -93,8 +93,8 @@ reach by mistake are closed to them.
    first in the entry point of each microservice under `packages/microservices`,
    as that skill's **Parameter and return types** section says. A service with a declaration
    and no definition refuses to start. Leave the starter under `.config/templates/microservice` as
-   it is: it publishes nothing. Until `servicesPaths` is set, `generate --requireAuthz` checks no
-   service and passes, so its answer before this step says nothing.
+   it is: it publishes nothing. Until `servicesPaths` is set, `generate --requireAuthz` fails,
+   or passes without checking a service on a CLI older than this release's.
 5. **Roles.** Tell the user which roles the project's services now have, and that they grant
    them in the portal right after the deployment, or its users, and any machine that calls the
    services from outside, are refused with `Not authorized`. The application's own microservices
