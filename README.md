@@ -5,9 +5,6 @@ want. The plugin connects Claude or Codex to your Kinotic account and teaches it
 applications are built, so it can take you from an idea to a working app with a database,
 backend services, a web UI and user sign-in.
 
-Kinotic Cloud is free while it is in beta. An organization can have two applications, each with
-one microservice.
-
 ## What you can ask for
 
 - "Create a new Kinotic app for tracking customer orders."
