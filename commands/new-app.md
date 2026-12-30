@@ -13,10 +13,9 @@ clone the repository with a Kinotic token, verify the scaffold, define a first e
 push — then confirm with `Project Service Find Deployment` (`{"projectId": "<project id>"}`) that the deployment's
 `state.observed` reached `RUNNING` at the pushed commit. The scaffold has no microservice;
 when the project has one, check it with `Microservice Deployment Service Find All For
-Project` (the same argument) and report any failureMessage. On Kinotic Cloud, tell the user before
-planning that it is the free beta and what its limits are, as the skill's Step 1 says. If a
-step or a deployment fails with a message about the Kinotic beta cloud, explain the beta
-limits as the skill's **Beta limits** section says.
+Project` (the same argument) and report any failureMessage. If a step or a
+deployment is refused because of a plan limit, explain it as the skill's **When a plan limit is
+reached** section says.
 A running VM is not proof the service answers: verify an application operation through
 its public interface when one exists. Follow the deploying skill's superseded-push handling.
 

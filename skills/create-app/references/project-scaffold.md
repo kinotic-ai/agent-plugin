@@ -127,8 +127,8 @@ The template ships no microservice: entities and their generated repositories ne
 so a project adds one only when the application needs code of its own on the server (the
 `services` skill says when). First check that the application has no microservice yet, in
 this project or another of its projects; if it has one, add the new services to it
-instead. On Kinotic Cloud's beta an application can deploy only one microservice across
-all of its projects, and a push that would give it a second fails its deployment.
+instead, unless the user asks to split them: a plan can limit how many microservices an
+application deploys across all of its projects, and a push that goes over fails its deployment.
 
 The project carries a starter microservice at `.config/templates/microservice/`: a complete
 package (`package.json`, `tsconfig.json`, and `src/main.ts`, **the file the platform runs**)

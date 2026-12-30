@@ -60,14 +60,13 @@ adding one is adding a package — there is no registry to update:
 - A microservice is a directory directly under `packages/microservices` holding a
   `package.json`. Its entry is that file's `main`, or `src/main.ts` when it declares none.
   Each gets its own workload, so a second microservice really does run. The scaffold ships
-  none; the `services` skill says when and how to add one. On Kinotic Cloud's beta an
-  application can deploy only one microservice across all of its projects: a commit that
-  would give it a second fails its deployment with a `failureMessage` about the beta cloud,
+  none; the `services` skill says when and how to add one. A commit
+  that would give the application more microservices than its plan allows, counted across all
+  of its projects, fails its deployment with a `failureMessage` that says so,
   before any new VM is started or UI published. The sync has already run by then, so its
   entity changes and migrations are applied and a running microservice of this project
   restarts onto the commit; those of the application's other projects keep running as they
-  were. Explain it as the `create-app` skill's **Beta limits** section says: a limit of the free
-  beta plan, not a broken build.
+  were. Explain it as **When a plan limit is reached** in the `create-app` skill says.
 - A UI is a directory directly under `packages/ui` whose `package.json` declares a `build`
   script. It must honor the UI build contract (`frontend` skill) or it publishes assets
   nothing can load.
@@ -179,7 +178,7 @@ with the pushed commit. `state.observed` is what the deployment is:
 |---|---|---|
 | `DEPLOYING` | A job is running for the latest qualifying push; `observed.commitSha` retains the previous successful deployment | Wait and re-check; the job page shows live steps |
 | `RUNNING` | Every step passed; `observed.commitSha` is live | Compare `observed.commitSha` to the pushed commit |
-| `FAILED` | The last deployment failed | Read `failureMessage` and the individual microservice/UI records; the project's retained `observed.commitSha` does not establish what is serving after a partial deployment. A `failureMessage` about the Kinotic beta cloud is a free beta limit, not a broken build: explain it as the `create-app` skill's **Beta limits** section says |
+| `FAILED` | The last deployment failed | Read `failureMessage` and the individual microservice/UI records; the project's retained `observed.commitSha` does not establish what is serving after a partial deployment. A `failureMessage` about a plan limit is not a broken build: explain it as **When a plan limit is reached** in the `create-app` skill says |
 
 The deployment completed successfully when `state.observed.phase` is `RUNNING` and
 `state.observed.commitSha` is the pushed commit. Poll rather than assume: after pushing,
@@ -228,7 +227,7 @@ that differ to the project's, and push again.
 
 1. **Read the message.** `Project Service Find Deployment` (`{"projectId": "<id>"}`) gives `failureMessage`. It names
    the step and the VM that failed, for example `Sync workload wl-… ended STOPPED with exit
-   code 1`, followed by the reason when the build VM reported one. A beta limit or an
+   code 1`, followed by the reason when the build VM reported one. A plan limit or an
    artifact the server refused is named in the message itself.
 2. **Find the step that failed.** `Job Monitoring Service Find Tasks` with
    `{"jobRunId": "<lastJobRunId>", "pageable": {"pageNumber": 0, "pageSize": 20}}` lists the run's steps (`TaskRecord`s) with

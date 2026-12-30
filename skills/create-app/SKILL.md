@@ -125,16 +125,6 @@ either looks like "the server never appeared" after OAuth.
 
 ## Step 1 — Create the Application
 
-0. **On Kinotic Cloud, say up front that it is the free beta.** When the user builds on
-   Kinotic Cloud (the `kinotic-os` MCP server), tell them before planning anything that
-   Kinotic Cloud is free while it is in beta, with the limits under **Beta limits** below,
-   and that when Kinotic Cloud launches, paid plans will let them scale well beyond them.
-   Plan within them
-   from the start: every service of an application goes in its one microservice. When the
-   organization already has two applications (`Application Service Count`, no arguments), offer
-   to build in one of them (`Application Service Find All` with
-   `{"pageable": {"pageNumber": 0, "pageSize": 20}}` lists them) instead of creating another;
-   deleting one is the user's decision alone.
 1. Ask the user for an application name and one-line description if not already known.
    Any human-readable name works — the server slugifies it into the application id. It
    is rejected when blank, all punctuation, slugifying to the platform-reserved id
@@ -172,12 +162,10 @@ either looks like "the server never appeared" after OAuth.
    The result's `tenantManagement` confirms what the application was created with.
 5. **Set up how people sign in**, as **Sign-in providers** below says. A new application's
    login offers nothing until it is set up, so nobody can sign in to the app before then.
-6. **The call fails when the organization has no room for another application.** On
-   Kinotic Cloud's beta an organization can have two applications; a third is refused with
-   a message that says the user is on the beta cloud. Do not retry or rename. Follow
-   **Beta limits** below: tell the user, and offer to build in one of the organization's
-   existing applications (`Application Service Find All` with
-   `{"pageable": {"pageNumber": 0, "pageSize": 20}}` lists them) or to delete one it no
+6. **The call fails when the organization has no room for another application.** Do not
+   retry or rename. Follow **When a plan limit is reached** below: tell the user, and offer to
+   build in one of the organization's existing applications (`Application Service Find All`
+   with `{"pageable": {"pageNumber": 0, "pageSize": 20}}` lists them) or to delete one it no
    longer needs, which only the user decides.
 
 ### Sign-in providers
@@ -240,20 +228,16 @@ whenever the user asks for one.
 The UI never names these providers: its sign-in and sign-up pages load them when they open
 (the `frontend` skill), so one added later in the portal shows up with no change to the UI.
 
-### Beta limits
+### When a plan limit is reached
 
-Kinotic Cloud is free while it is in beta, with limits: an organization can have at most two
-applications, and each application can deploy at most one microservice across all of its
-projects. These are intentional capacity limits of a free plan, not errors: describe them
-that way.
-
-When a tool call fails, or a deployment's `failureMessage` says why it failed, with a message
-saying the user is on the Kinotic beta cloud, a beta limit was reached. Tell the user plainly, in your own words, that they are on Kinotic's beta
-cloud, which includes a set number of applications and microservices, and that paid plans
-will let them scale well beyond these limits when Kinotic Cloud launches. Then offer the way forward the
-message names (build in an existing application, or put the new services in the
-application's existing microservice). Never try to get around a limit, for example by
-creating another organization or splitting a microservice across projects.
+A tool call or a deployment can be refused because the organization's plan has no room for
+more, such as another application or another microservice. The refusal, or the deployment's
+`failureMessage`, says so and says what the limit is. It is a limit of the plan, not an error
+or a broken build. Tell the user in your own words what the message says, without adding
+numbers or prices it does not give. Then offer the way forward it names, such as building in an
+existing application or putting the new services in the application's existing microservice.
+Never try to get around a limit, for example by creating another organization or splitting a
+microservice across projects.
 
 Deleting an application to make room is the user's decision alone. Before they make it,
 tell them that it deletes everything in the application, its projects, data and users
