@@ -66,10 +66,8 @@ name it was given (`kinotic-os-test` in the README's example) — the steps belo
 `kinotic-os`; substitute that name. Ask whether they already have a Kinotic OS account, then walk them through the
 matching path — the whole flow happens in their browser, so narrate what they will see:
 
-1. Tell the user to start the server's sign-in from their coding agent:
-   - **Claude Code** — run `/mcp`, select `kinotic-os`, and authenticate.
-   - **Codex** — installing the plugin prompts for sign-in; to sign in again, run
-     `codex mcp login kinotic-os` in a terminal.
+1. Tell the user to start the server's sign-in from their coding agent, as "Sign in to the
+   server" in `references/coding-agent.md` says.
 
    A browser opens on the Kinotic OS **portal** login page — the one with a "New to Kinotic?
    **Sign up**" link. The plugin targets Kinotic Cloud
@@ -107,11 +105,8 @@ The user can review or revoke this connection later under **Account → Connecte
 in the portal.
 
 **Other servers.** A staging, self-hosted, or local Kinotic OS is added as its own MCP
-server — the tools work the same from either:
-- **Claude Code** — `claude mcp add -s user --transport http kinotic-os-test <url>`
-  (`-s user` so it follows the user into every project directory).
-- **Codex** — `codex mcp add kinotic-os-test --url <url>`, then
-  `codex mcp login kinotic-os-test`.
+server — the tools work the same from either. "Add another server" in
+`references/coding-agent.md` has the commands.
 
 **A local Kinotic** (`kinotic local up`) is added this way as `kinotic-local`, at
 `http://localhost:58503/mcp`; the portal's Onboarding page shows the command. Its portal at
@@ -121,10 +116,9 @@ Kinotic Cloud; with both connected, choose the server as described above.
 
 Two settings on that server gate this. The server must list the coding agent's
 client-metadata URL in `kinotic.domain.oauth.allowedClientIds` (there is no dynamic client
-registration) — `https://claude.ai/oauth/claude-code-client-metadata` for Claude Code,
-`https://chatgpt.com/oauth/codex/client.json` for Codex; the management server's
-stock configuration ships both, so only an operator who overrides the list must
-re-add them. And a server whose OAuth surface is reached at a different host than
+registration); `references/coding-agent.md` gives the URL. The management server's
+stock configuration ships it, so only an operator who overrides the list must
+re-add it. And a server whose OAuth surface is reached at a different host than
 `kinotic.managementApi.apiBaseUrl` (e.g. localhost behind a tunnel) must set
 `kinotic.managementServer.issuerBaseUrl`; a plain localhost server needs nothing. Missing
 either looks like "the server never appeared" after OAuth.

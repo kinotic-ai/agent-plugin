@@ -8,26 +8,16 @@ and stamps the project's `.config/` with the plugin version it has been brought 
 ## Check for a newer plugin
 
 1. **Installed version.** Read `version` from this plugin's own manifest. The plugin's root
-   is two directories above this skill's directory (`skills/<skill>/`); its manifest is
-   `.claude-plugin/plugin.json` in Claude Code and the Claude desktop app
-   and `.codex-plugin/plugin.json` in Codex. Both carry the same version.
-2. **Latest version.** Fetch
-   `https://raw.githubusercontent.com/kinotic-ai/agent-plugin/main/.claude-plugin/plugin.json`
+   is two directories above this skill's directory (`skills/<skill>/`); `references/coding-agent.md`
+   in the `create-app` skill says where the manifest is in each coding agent.
+2. **Latest version.** Fetch the latest manifest from the URL that `coding-agent.md` gives
    and read its `version`.
 3. **Project stamp.** When the working directory is a Kinotic project with a
    `.config/agent-plugin.json` (below), read its `version`.
 4. **When the latest version is newer than the installed one**, ask the user, before doing
    anything else, whether they want to update the plugin, naming both versions. If they say
-   yes, run their host's update commands yourself:
-   - **Claude Code:** `claude plugin marketplace update kinotic`, then
-     `claude plugin update kinotic@kinotic`. The new version loads after the user runs
-     `/reload-plugins` or starts a new session; ask them to do that, then continue the task.
-   - **Claude desktop app:** run the Claude Code commands above if the shell has the
-     `claude` CLI. Otherwise ask the user to update the Kinotic plugin from the app's plugin
-     settings and start a new conversation.
-   - **Codex:** `codex plugin marketplace upgrade kinotic`, then
-     `codex plugin add kinotic@kinotic`. The new version loads in a new session; ask the user
-     to start one and continue the task there.
+   yes, update it yourself as "Update the plugin" in `coding-agent.md` says for their coding
+   agent.
 
    If a command fails or the shell cannot run it, give the user the commands to run
    instead. If they decline the update, carry on with the installed version and do not ask
@@ -45,7 +35,8 @@ and stamps the project's `.config/` with the plugin version it has been brought 
 
 Compare versions number by number (`0.7.9` is older than `0.7.10`).
 
-Never edit the installed plugin's files; update it only through the host's commands above.
+Never edit the installed plugin's files; update it only through the commands in
+`coding-agent.md`.
 
 ## Upgrade the project
 
