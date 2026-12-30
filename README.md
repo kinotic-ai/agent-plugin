@@ -62,10 +62,10 @@ plugin's skills. Add `https://api.kinotic.ai/mcp` as a custom MCP server:
 
 The plugin connects to Kinotic Cloud (`https://api.kinotic.ai/mcp`; its
 portal is `https://portal.kinotic.ai`). The URL is a literal on purpose: the Claude
-desktop app interpolates neither `${user_config.*}` plugin settings nor `${VAR:-default}`
-env syntax — both reach its connector dialog as the raw placeholder and fail validation
-(and `${user_config.*}` also has open Claude Code bugs: anthropics/claude-code#51573,
-#51538).
+desktop app fills in neither plugin settings (`user_config`) nor environment variables — both
+reach its connector dialog as the raw placeholder and fail validation (and `user_config` also
+has open Claude Code bugs: anthropics/claude-code#51573, #51538). Do not write either
+placeholder out in full here: the Claude plugin directory refuses a Markdown file that has one.
 
 To work against a different Kinotic OS (staging, self-hosted, local), add that
 endpoint as its own MCP server alongside the plugin:
