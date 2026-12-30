@@ -1,7 +1,7 @@
 {
   "name": "kinotic",
   "version": "0.7.26",
-  "description": "Build Kinotic applications with Claude: onboard onto Kinotic OS, create apps and projects through the Kinotic MCP server, and develop, deploy, and run entities, services, and frontends",
+  "description": "Build and deploy full web apps by describing what you want. Claude creates the app on Kinotic with a database, backend services, a web UI and user sign-in, then deploys it and helps fix what goes wrong.",
   "author": {
     "name": "Kinotic AI",
     "url": "https://kinotic.ai"
