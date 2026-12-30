@@ -19,15 +19,18 @@ change that needs nothing but newer packages has no entry; the regular update br
 Add an entry in the same change as the skill change that makes existing projects differ
 from new ones, under the plugin version that change is released as. Newest first.
 
-## 0.7.27 — A role has to be where the data lives
+## 0.7.27 — A service works in the caller's tenant or in the application
 
-**Changes.** Data that belongs to the whole application, such as a catalog, is reached only through a
-role on the application, or for an entity on that entity. A role on one tenant no longer reads or
-changes it. A service of such data that takes a `tenantId` is refused by Kinotic, so its next
-deployment fails.
+**Changes.** A service's `parent` alone decides where its caller needs a role. One with `parent: 'tenant'`
+works in the caller's own tenant: a function of it that takes a `tenantId` parameter fails the next deployment, and
+a call carrying an object of another tenant is refused. One with `parent: 'application'` needs a role on the whole
+application, as the rows of a `NONE` entity need one on the application or on that entity. A role on one tenant no
+longer reaches either.
 
 **Detect.** Any of:
 
+- A function with a parameter that holds a tenant, `tenantId` or any other name, in a class with `@AuthzResource`
+  that names `parent: 'tenant'` or a type inside it.
 - A class with `@AuthzResource` that names `parent: 'application'`, no `parent`, or another type of the
   project that is not inside `'tenant'`.
 - An entity with `MultiTenancyType.NONE`, which is also what `@Entity()` without one means.
@@ -35,12 +38,16 @@ deployment fails.
 **Steps.**
 
 1. **Packages.** Bring them up to date, as `references/package-updates.md` says.
-2. **Each class found.** Ask whether each tenant has its own of that data. If so, declare
-   `parent: 'tenant'`. If not, declare `parent: 'application'` and remove `tenantId` from its functions
-   and from the objects they take.
-3. **Roles.** Tell the user which services and `NONE` entities belong to the whole application, and that
+2. **Each function that takes a tenant.** Ask who calls it. If only for the caller's own tenant, remove the
+   parameter and take the tenant from the participant. If for any tenant, by support staff or by another
+   microservice, move it to a service of its own type with `parent: 'application'`, and change its callers. There, a
+   check that refused callers carrying an `applicationId` is no longer needed.
+3. **Each class found.** Ask whether its callers work in their own tenant. If so, declare
+   `parent: 'tenant'`; if not, `parent: 'application'`.
+4. **Roles.** Tell the user which services and `NONE` entities belong to the whole application, and that
    whoever holds their role on a tenant alone needs it on the application, or for an entity on that
-   entity. They grant it in the portal; no MCP tool does. Roles granted on the application keep working.
+   entity. Name any service that reaches every tenant, whose role only support staff should hold. They grant roles in
+   the portal; no MCP tool does. Roles granted on the application keep working.
 
 **Verify.**
 
@@ -48,7 +55,7 @@ deployment fails.
 2. Once deployed, every microservice's deployment is running and its log holds no registration error.
 
 The checks under **Detect** still find the classes and entities that belong to the application: they are
-done once step 3 has been told to the user.
+done once step 4 has been told to the user.
 
 ## 0.7.26 — Every published service declares who may call it
 
@@ -82,8 +89,8 @@ reach by mistake are closed to them.
    a permission of its own and served to everyone who holds it.
 3. **Each class and function found.** Declare its authorization as the `services` skill's
    **Authorization — every service declares it** section says, with a parent on every
-   `@AuthzResource` that names none: `'tenant'`, or `'application'` for data that belongs to the whole
-   application. Before writing any, show the
+   `@AuthzResource` that names none: `'tenant'`, or `'application'` for data all tenants share and for a
+   service whose functions take a tenant. Before writing any, show the
    user the resource type and permissions you propose for each class, and every function you
    would leave open to all signed-in users with `@AuthzUnchecked`, and have them agree. A function
    the application's other microservices call needs no `@AuthzUnchecked`: they are served it anyway.
