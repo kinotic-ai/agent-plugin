@@ -276,9 +276,22 @@ start with:
 
 | Wanted | Grant to the default group |
 |---|---|
-| Every user reads and writes their own tenant's rows | `entity_definition.editor`, on the application |
+| Every user reads and writes their own tenant's rows, and those of every `NONE` entity | `entity_definition.editor`, on the application |
 | Every user reads and writes, and deletes | `entity_definition.admin`, on the application |
 | Every user reads one entity and writes none | `entity_definition.viewer`, on that entity definition |
+
+**The role has to be where the rows live, or above it**, for reading as for writing:
+
+| Role granted on | `SHARED` entity | `NONE` entity |
+|---|---|---|
+| One tenant | That tenant's rows | Nothing, not even reading |
+| One entity definition | That entity's rows, in the user's own tenant | That entity's rows |
+| The whole application | Every entity's rows, in the user's own tenant | Every entity's rows |
+
+`editor` on the application therefore lets every user change every `NONE` entity too. For a catalog that all
+read and few maintain, propose `entity_definition.viewer` to the default group and `entity_definition.editor`
+to a group of maintainers, both on that entity definition, and give the default group its `editor` on each
+other entity instead of on the application.
 
 An application created before Kinotic checked requests is the exception: its default group already holds
 `entity_definition.admin`, so its users read, write and delete until that grant is revoked.

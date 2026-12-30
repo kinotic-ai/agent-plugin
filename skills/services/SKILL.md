@@ -66,7 +66,8 @@ The gateway checks each request against what the service declares, and **every `
 declare `@AuthzResource` or `@AuthzUnchecked`**. A deployment syncs with `--requireAuthz`, so a class
 with neither fails the deployment, and so does a function of an `@AuthzResource` class that has no
 permission, declared or derived from its name. Check before pushing with `bun run generate --requireAuthz`.
-Both look only at the directories `servicesPaths` names, and pass when it is missing.
+Both check the services in the directories `servicesPaths` names, and fail when it is not set and any class
+in the project has `@Publish`, a test's included. Set it to `[]` only when the project serves none of them.
 
 ```typescript
 import { AuthzCheck, AuthzResource, Publish } from '@kinotic-ai/core'
@@ -83,7 +84,9 @@ export class ReportService {
 ```
 
 - **`@AuthzResource`** names the resource type the class acts on, a single lowercase identifier, and
-  its `parent`. **Always write `parent: 'tenant'`**: without a parent the server refuses to register a class
+  its `parent`. **Always write a parent**: `parent: 'tenant'` for what a user does in
+  their own tenant, or `parent: 'application'` for data all tenants share (a `NONE` entity) and for functions
+  that take a tenant. Without a parent the server refuses to register a class
   that has a `create` function or one that takes no id, such as `findReports()`. Never name the type
   `user`, `group`, `tenant`, `application`, `entity_definition`, `tenant_definition`, `role_part` or
   `role_holders`, nor end it with `_role` or `_role_binding`: Kinotic uses those itself, so call a
@@ -105,9 +108,27 @@ export class ReportService {
 - A class cannot carry both `@AuthzResource` and `@AuthzUnchecked`, nor a function both `@AuthzCheck`
   and `@AuthzUnchecked`. The declarations are read from the source, so write them as literals: no
   spread, shorthand property or variable.
-- **The check is on the caller's tenant, not on the one report.** Passing it means the caller may read
-  reports in its tenant. The service itself must return and change only that tenant's rows: take the
-  tenant from the caller's participant (`@Context`), never from an argument a user can send.
+- **`parent` alone decides where the caller needs its role**, whatever the call carries:
+
+  | | `parent: 'tenant'` | `parent: 'application'` |
+  |---|---|---|
+  | The service works on | The caller's own tenant | Anything in the application: what all tenants share, or any tenant's data |
+  | Role needed on | The caller's own tenant, or the application | The application. A role on one tenant gives nothing |
+  | A `tenantId` parameter | Never | Allowed: one, a list or an empty one |
+  | A `tenantId` field in an object | Empty, or the caller's own; any other is refused | Allowed |
+
+  Tell the user where to grant each role, not only which one.
+- **Inside the tenant, take the tenant from the caller's participant** (`@Context`), never from an argument or an
+  object. The check says the caller may read reports in its tenant, not whose report `r-1` is, so return and
+  change only that tenant's rows, and before saving a record that exists check the tenant it is stored with. An
+  object may arrive with its `tenantId` empty: set it before saving, and never read it as every tenant in a search.
+  A machine has no tenant to set, so refuse to save for a caller whose participant has none.
+- **A function that takes a tenant goes in a service of its own**, with a type such as
+  `@AuthzResource({ resourceType: 'support', parent: 'application' })`. In a service inside the tenant it fails
+  `generate --requireAuthz` and the deployment, and so does one checked on `entity_definition`. The type's role
+  reaches every tenant, so propose it for support staff only, never for the default group.
+- **Use the name `tenantId` only for a tenant of the application**, and never take a tenant under another name in a
+  service inside the tenant: Kinotic does not see it.
 
 Who is served a function that declares a permission:
 
@@ -134,25 +155,17 @@ The called service sees the calling microservice as its caller, not the user the
 
 - **Check the user first.** The called service serves the microservice whatever the user may do, so the
   function the user calls declares the permission for everything it goes on to do.
-- **Pass the tenant as an argument, to a function made for microservices.** The calling participant
-  has no `tenantId`. That function must refuse any caller whose participant carries an
-  `applicationId`, which is a user or a machine of the application, or a user with an administrator
-  role could name another customer's tenant:
+- **Pass the tenant as an argument, to a service made for microservices.** The calling participant has no
+  `tenantId`. Give that service a type with `parent: 'application'`: the application's microservices call it
+  with no role, and a user or a machine is refused unless granted its role on the whole application.
 
 ```typescript
-@Context
-async findReportsOfTenant(tenantId: string, context: ServiceContext): Promise<Report[]> {
-    const caller = context.participant as Participant & { applicationId?: string } | undefined
-    if (!caller || caller.applicationId) {
-        throw new AuthorizationException()
-    }
-    return this.#reportsOf(tenantId)
+@AuthzResource({ resourceType: 'report_work', parent: 'application' })
+@Publish('com.example')
+export class ReportWorkService {
+    async findReportsOfTenant(tenantId: string): Promise<Report[]> { /* ... */ }
 }
 ```
-
-`Participant`, `ServiceContext` and `AuthorizationException` come from `@kinotic-ai/core`. `#reportsOf` is
-an ES private method, so only this class can call it; as `private reportsOf` it would be served to callers
-without the check above.
 
 Details: <https://kinotic.ai/apps/security/authorization>.
 
